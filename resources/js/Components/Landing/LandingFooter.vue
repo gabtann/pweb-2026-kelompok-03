@@ -9,6 +9,23 @@ const quickLinks = [
 const importantLinks = [
   { name: 'Guidebook', href: '#' },
 ];
+
+const scrollToSection = (href, event) => {
+  if (!href.startsWith('#') || href === '#') return;
+  event.preventDefault();
+  if (href === '#home') {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  const target = document.querySelector(href);
+  if (target) {
+    const elementTop = target.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({
+      top: Math.max(0, elementTop - 84),
+      behavior: 'smooth',
+    });
+  }
+};
 </script>
 
 <template>
@@ -18,8 +35,8 @@ const importantLinks = [
         <!-- Brand & Copyright -->
         <div class="space-y-4 max-w-sm">
           <div class="inline-block">
-            <span class="text-3xl font-black tracking-tight text-white drop-shadow-[0_2px_10px_rgba(255,255,255,0.2)]">
-              Iterate <span class="bg-gradient-to-r from-pink-400 to-purple-400 bg-clip-text text-transparent">2026</span>
+            <span class="font-bubble text-3xl font-bold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(230,57,86,0.35)]">
+              Iterate <span class="bg-gradient-to-r from-pink-400 to-purple-300 bg-clip-text text-transparent">2026</span>
             </span>
           </div>
           <p class="text-xs text-slate-400 font-medium">
@@ -36,7 +53,7 @@ const importantLinks = [
             </h4>
             <ul class="space-y-2 text-xs">
               <li v-for="link in quickLinks" :key="link.name">
-                <a :href="link.href" class="text-slate-400 hover:text-pink-400 transition-colors">
+                <a :href="link.href" @click="scrollToSection(link.href, $event)" class="text-slate-400 hover:text-pink-400 transition-colors">
                   {{ link.name }}
                 </a>
               </li>

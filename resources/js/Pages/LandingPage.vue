@@ -1,5 +1,9 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
+import { onMounted } from 'vue';
+
+onMounted(() => {
+  document.title = 'Iterate 2026 — Youth Powering a New Era';
+});
 import LandingLayout from '@/Layouts/LandingLayout.vue';
 import HeroSection from '@/Components/Landing/HeroSection.vue';
 import AboutSection from '@/Components/Landing/AboutSection.vue';
@@ -10,7 +14,6 @@ import PrizeSection from '@/Components/Landing/PrizeSection.vue';
 </script>
 
 <template>
-  <Head title="Iterate 2026 — Youth Powering a New Era" />
 
   <LandingLayout>
     <!-- 1. Hero Section -->

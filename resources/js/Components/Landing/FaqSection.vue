@@ -1,5 +1,9 @@
 <script setup>
 import { ref } from 'vue';
+import SectionHeader from '@/Components/Landing/SectionHeader.vue';
+import { useScrollReveal } from '@/composables/useScrollReveal.js';
+
+const { targetRef, isRevealed } = useScrollReveal();
 
 const faqs = [
   {
@@ -28,34 +32,53 @@ const toggleFaq = (index) => {
 </script>
 
 <template>
-  <section id="faq" class="relative py-20 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto">
+  <section
+    id="faq"
+    ref="targetRef"
+    class="relative py-20 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto scroll-reveal"
+    :class="{ 'is-revealed': isRevealed }"
+  >
     <!-- Section Heading -->
-    <div class="text-center sm:text-left mb-10">
-      <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-        Frequently Asked Questions
-      </h2>
-      <p class="text-sm text-purple-200/70 mt-2">
-        Pertanyaan umum seputar pendaftaran, ketentuan tim, dan teknis kompetisi.
-      </p>
-    </div>
+    <SectionHeader
+      eyebrow="Pusat Bantuan"
+      title="Frequently Asked"
+      highlight="Questions"
+      subtitle="Pertanyaan umum seputar pendaftaran, ketentuan tim, dan teknis kompetisi."
+    />
 
     <!-- FAQ Accordion List -->
     <div class="space-y-4">
       <div
         v-for="(faq, idx) in faqs"
         :key="faq.question"
-        class="rounded-2xl border border-purple-500/25 bg-purple-950/30 backdrop-blur-md overflow-hidden transition-all duration-200"
+        class="rounded-2xl border backdrop-blur-md overflow-hidden transition-all duration-300"
+        :class="[
+          openIndex === idx
+            ? 'border-pink-400/50 bg-purple-900/40 shadow-lg shadow-pink-950/30'
+            : 'border-purple-500/25 bg-purple-950/35 hover:border-purple-400/45'
+        ]"
       >
         <button
           type="button"
           @click="toggleFaq(idx)"
-          class="w-full py-5 px-6 flex items-center justify-between text-left focus:outline-hidden hover:bg-white/5 transition-colors"
+          class="w-full py-5 px-6 flex items-center justify-between text-left focus:outline-hidden hover:bg-white/5 transition-colors cursor-pointer gap-4"
         >
-          <span class="text-sm sm:text-base font-bold text-white tracking-tight">
-            {{ faq.question }}
-          </span>
-          <span class="ml-4 shrink-0 text-pink-400 transition-transform duration-300" :class="{ 'rotate-180': openIndex === idx }">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div class="flex items-center gap-3.5">
+            <span
+              class="font-display text-xs font-extrabold px-2.5 py-1 rounded-lg border shrink-0 transition-colors"
+              :class="openIndex === idx ? 'bg-pink-500/20 border-pink-400/50 text-pink-300' : 'bg-purple-500/15 border-purple-400/25 text-purple-300'"
+            >
+              0{{ idx + 1 }}
+            </span>
+            <span class="font-display text-sm sm:text-base font-bold text-white tracking-tight">
+              {{ faq.question }}
+            </span>
+          </div>
+          <span
+            class="shrink-0 w-8 h-8 rounded-full flex items-center justify-center border border-purple-400/25 text-pink-400 transition-all duration-300"
+            :class="{ 'rotate-180 bg-pink-500/15 border-pink-400/50': openIndex === idx }"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
             </svg>
           </span>
@@ -69,7 +92,7 @@ const toggleFaq = (index) => {
           leave-from-class="max-h-96 opacity-100"
           leave-to-class="max-h-0 opacity-0"
         >
-          <div v-show="openIndex === idx" class="px-6 pb-6 text-xs sm:text-sm text-purple-100/80 leading-relaxed border-t border-purple-500/10 pt-4">
+          <div v-show="openIndex === idx" class="px-6 pb-6 pl-[4.25rem] text-xs sm:text-sm text-purple-100/85 leading-relaxed border-t border-purple-400/15 pt-4">
             {{ faq.answer }}
           </div>
         </transition>
