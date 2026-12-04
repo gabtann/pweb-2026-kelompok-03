@@ -27,6 +27,7 @@ const adminUser = computed(() => {
 const flash = computed(() => page.props.flash ?? {});
 
 const navigate = (item) => router.visit(item.href);
+const logout = () => router.post('/logout');
 </script>
 
 <template>
@@ -36,6 +37,7 @@ const navigate = (item) => router.visit(item.href);
     :current-route="currentRoute"
     :user="adminUser"
     @navigate="navigate"
+    @logout="logout"
   >
     <Alert v-if="flash.success" type="success" dismissible>{{ flash.success }}</Alert>
     <Alert v-if="flash.error" type="danger" dismissible>{{ flash.error }}</Alert>
