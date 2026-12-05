@@ -7,7 +7,7 @@ const quickLinks = [
 ];
 
 const importantLinks = [
-  { name: 'Guidebook', href: '#' },
+  { name: 'Guidebook', href: '#competitions' },
 ];
 
 const scrollToSection = (href, event) => {
@@ -67,7 +67,7 @@ const scrollToSection = (href, event) => {
             </h4>
             <ul class="space-y-2 text-xs">
               <li v-for="link in importantLinks" :key="link.name">
-                <a :href="link.href" class="text-slate-400 hover:text-pink-400 transition-colors">
+                <a :href="link.href" @click="scrollToSection(link.href, $event)" class="text-slate-400 hover:text-pink-400 transition-colors">
                   {{ link.name }}
                 </a>
               </li>

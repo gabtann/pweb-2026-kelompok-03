@@ -100,14 +100,17 @@ const handleNavClick = (item) => {
       <!-- Brand Logo Header -->
       <div class="h-16 flex items-center justify-between px-6 border-b border-white/10 shrink-0">
         <a href="/panitia/dashboard" class="flex items-center gap-3 group min-w-0">
-          <div class="h-9 w-9 rounded-xl bg-white/15 flex items-center justify-center text-white font-extrabold text-base border border-white/20 group-hover:scale-105 transition-transform shadow-2xs overflow-hidden shrink-0">
-            <img
-              v-if="brandLogoUrl"
-              :src="brandLogoUrl"
-              :alt="brandName"
-              class="w-full h-full object-contain p-1 bg-white"
-            />
-            <span v-else>IT</span>
+          <img
+            v-if="brandLogoUrl"
+            :src="brandLogoUrl"
+            :alt="brandName"
+            class="h-10 w-10 object-contain shrink-0 group-hover:scale-105 transition-transform drop-shadow-sm"
+          />
+          <div
+            v-else
+            class="h-9 w-9 rounded-xl bg-white/15 flex items-center justify-center text-white font-extrabold text-base border border-white/20 group-hover:scale-105 transition-transform shadow-2xs shrink-0"
+          >
+            IT
           </div>
           <div class="min-w-0">
             <span class="text-base font-extrabold tracking-tight text-white block leading-tight truncate">

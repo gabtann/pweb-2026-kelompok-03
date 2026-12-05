@@ -62,6 +62,7 @@ const handleNavigate = (item) => {
         :subtitle="subtitle"
         :user="user"
         @toggle-sidebar="isSidebarOpen = !isSidebarOpen"
+        @navigate="handleNavigate"
         @logout="$emit('logout')"
       />
 
