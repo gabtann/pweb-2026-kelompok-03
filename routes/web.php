@@ -12,12 +12,24 @@ use App\Http\Controllers\Panitia\TimController;
 use App\Http\Controllers\Peserta\EventController as PesertaEventController;
 use App\Http\Controllers\Peserta\PengumumanController as PesertaPengumumanController;
 use App\Http\Controllers\Peserta\TimController as PesertaTimController;
+use App\Models\Event;
+use App\Models\Tim;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Route::get('/', function () {
     return view('welcome');
 });
+
+Route::get('/landing', function () {
+    return view('welcome');
+})->name('landing');
+
+Route::get('/showcase', function () {
+    return view('welcome');
+})->name('showcase');
 
 Route::middleware('guest')->group(function () {
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
@@ -44,7 +56,28 @@ Route::get('/berkas/tim/{tim}/{jenis}', [BerkasTimController::class, 'show'])
     ->name('berkas.tim');
 
 Route::prefix('panitia')->name('panitia.')->middleware(['auth', 'role:panitia'])->group(function () {
-    Route::view('/dashboard', 'panitia.dashboard')->name('dashboard');
+    Route::get('/dashboard', function () {
+        return Inertia::render('Panitia/Dashboard', [
+            'stats' => [
+                'akun' => [
+                    'total' => User::count(),
+                    'peserta' => User::where('role', 'peserta')->count(),
+                    'panitia' => User::where('role', 'panitia')->count(),
+                ],
+                'event' => [
+                    'total' => Event::count(),
+                    'buka' => Event::where('registrasi_mulai', '<=', now())
+                        ->where('registrasi_selesai', '>=', now())
+                        ->count(),
+                ],
+                'tim' => [
+                    'total' => Tim::count(),
+                    'menunggu' => Tim::where('status_verifikasi', 'menunggu')->count(),
+                    'disetujui' => Tim::where('status_verifikasi', 'disetujui')->count(),
+                ],
+            ],
+        ]);
+    })->name('dashboard');
 
     Route::resource('event', EventController::class);
     Route::resource('event.tahap', TahapLombaController::class)->except(['index', 'show'])->scoped();

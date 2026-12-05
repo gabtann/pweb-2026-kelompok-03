@@ -41,13 +41,13 @@ if (appEl) {
         const urlParams = new URLSearchParams(window.location.search);
         const path = window.location.pathname;
 
-        if (urlParams.get('view') === 'landing' || path === '/landing') {
+        if (urlParams.get('view') === 'showcase' || path === '/showcase') {
+            // Standalone preview for Jobdesk 1 Reusable Components Showcase
+            createApp(ComponentShowcase).mount(appEl);
+        } else {
             import('./Pages/LandingPage.vue').then((module) => {
                 createApp(module.default).mount(appEl);
             });
-        } else {
-            // Standalone preview for Jobdesk 1 Reusable Components Showcase
-            createApp(ComponentShowcase).mount(appEl);
         }
     }
 }

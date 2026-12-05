@@ -25,6 +25,7 @@ const adminUser = computed(() => {
 });
 
 const flash = computed(() => page.props.flash ?? {});
+const appSettings = computed(() => page.props.appSettings ?? {});
 
 const navigate = (item) => router.visit(item.href);
 const logout = () => router.post('/logout');
@@ -36,6 +37,8 @@ const logout = () => router.post('/logout');
     :subtitle="subtitle"
     :current-route="currentRoute"
     :user="adminUser"
+    :brand-name="appSettings.nama_aplikasi || 'Iterate 2026'"
+    :brand-logo-url="appSettings.logo_url || null"
     @navigate="navigate"
     @logout="logout"
   >

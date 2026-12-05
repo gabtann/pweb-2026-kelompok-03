@@ -24,6 +24,14 @@ const props = defineProps({
       email: 'james@iterate.id',
     }),
   },
+  brandName: {
+    type: String,
+    default: 'Iterate 2026',
+  },
+  brandLogoUrl: {
+    type: String,
+    default: null,
+  },
 });
 
 const emit = defineEmits(['navigate', 'logout']);
@@ -40,6 +48,8 @@ const handleNavigate = (item) => {
     <AdminSidebar
       :is-open="isSidebarOpen"
       :current-route="currentRoute"
+      :brand-name="brandName"
+      :brand-logo-url="brandLogoUrl"
       @close="isSidebarOpen = false"
       @navigate="handleNavigate"
     />
