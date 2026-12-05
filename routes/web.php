@@ -1,4 +1,3 @@
-
 <?php
 
 use App\Http\Controllers\AuthController;
@@ -7,6 +6,8 @@ use App\Http\Controllers\Panitia\AkunController;
 use App\Http\Controllers\Panitia\EventController;
 use App\Http\Controllers\Panitia\PengumumanController;
 use App\Http\Controllers\Panitia\TahapLombaController;
+use App\Http\Controllers\Panitia\TimBerkasController;
+use App\Http\Controllers\Panitia\TimController;
 use App\Http\Controllers\Peserta\EventController as PesertaEventController;
 use App\Http\Controllers\Peserta\PengumumanController as PesertaPengumumanController;
 use App\Http\Controllers\Peserta\TimController;
@@ -45,6 +46,14 @@ Route::prefix('panitia')->name('panitia.')->middleware(['auth', 'role:panitia'])
     Route::view('/dashboard', 'panitia.dashboard')->name('dashboard');
 
     Route::resource('event', EventController::class);
+    Route::resource('event.tahap', TahapLombaController::class)->except(['index', 'show'])->scoped();
+
+    Route::resource('tim', TimController::class)->only(['index', 'show', 'edit', 'update']);
+    Route::get('tim/{tim}/berkas/{jenis}', [TimBerkasController::class, 'showBerkasPendaftaran'])
+        ->whereIn('jenis', ['ktm', 'pakta', 'bukti_bayar'])
+        ->name('tim.berkas.show');
+    Route::get('tim/{tim}/pengumpulan/{pengumpulan}/file', [TimBerkasController::class, 'showFileSubmission'])
+        ->name('tim.pengumpulan.file');
     Route::resource('akun', AkunController::class)->except(['show']);
 
     Route::post('pengumuman/{pengumuman}/publikasi', [PengumumanController::class, 'publikasi'])
