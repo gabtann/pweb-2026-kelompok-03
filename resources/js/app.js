@@ -20,7 +20,10 @@ if (authEl) {
 const appEl = document.getElementById('app');
 
 if (appEl) {
-    if (appEl.dataset && appEl.dataset.page) {
+    if (
+        appEl.dataset.page ||
+        document.querySelector('script[type="application/json"][data-page="app"]')
+    ) {
         // Standard Inertia.js application mount
         createInertiaApp({
             resolve: (name) => {
