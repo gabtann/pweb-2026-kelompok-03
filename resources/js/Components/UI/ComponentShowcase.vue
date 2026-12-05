@@ -1,8 +1,10 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import AdminLayout from '../../Layouts/AdminLayout.vue';
 import PublicLayout from '../../Layouts/PublicLayout.vue';
 import LandingLayout from '../../Layouts/LandingLayout.vue';
+import TimTableCard from '../../Pages/Panitia/Tim/Partials/TimTableCard.vue';
+import TimDetailContent from '../../Pages/Panitia/Tim/Partials/TimDetailContent.vue';
 import HeroSection from '../Landing/HeroSection.vue';
 import AboutSection from '../Landing/AboutSection.vue';
 import CompetitionCarousel from '../Landing/CompetitionCarousel.vue';
@@ -107,6 +109,236 @@ const toggleButtonLoading = () => {
     isLoadingBtn.value = false;
   }, 2500);
 };
+
+// Mock state for Jobdesk 6 (Kelola Tim, Verifikasi Berkas & Progress Tim without DB)
+const timSearch = ref('');
+const timJenis = ref('');
+const timEventId = ref('');
+const timStatusFilter = ref('');
+const selectedMockTimId = ref(null);
+const timFlash = ref('');
+
+const mockTimList = ref([
+  {
+    id: 1,
+    nama_tim: 'VEMATE',
+    kode_tim: 'UX94A2',
+    asal_perguruan_tinggi: 'Universitas Hasanuddin',
+    nim_ketua: 'D121241001',
+    nama_ketua: 'Andi Pratama',
+    jumlah_anggota: 3,
+    status_verifikasi: 'disetujui',
+    catatan_verifikasi: 'Seluruh berkas KTM, pakta integritas, dan bukti pembayaran valid.',
+    diverifikasi_at: '2026-12-03T10:30:00+08:00',
+    verifikator: { id: 1, nama_lengkap: 'Admin Iterate' },
+    ketua: {
+      id: 11,
+      nama_lengkap: 'Andi Pratama',
+      email: 'andi.pratama@student.unhas.ac.id',
+      no_telepon: '081234567890',
+    },
+    event: {
+      id: 1,
+      nama_event: 'UI/UX Iterate 2026',
+      jenis_lomba: 'uiux',
+      label_jenis_lomba: 'UI/UX',
+    },
+    anggota: [
+      { id: 101, nama_lengkap: 'Siti Rahma', nim: 'D121241012' },
+      { id: 102, nama_lengkap: 'Bagas Maulana', nim: 'D121241028' },
+    ],
+    berkasPendaftaran: [
+      { jenis: 'ktm', label: 'KTM Ketua', ada: true, url: '#preview-ktm' },
+      { jenis: 'pakta', label: 'Pakta Integritas', ada: true, url: '#preview-pakta' },
+      { jenis: 'bukti_bayar', label: 'Bukti Pembayaran', ada: true, url: '#preview-bukti' },
+    ],
+    progressTahap: [
+      {
+        id: 1,
+        nomor_tahap: 1,
+        nama_tahap: 'First Stage Submission (Proposal)',
+        jenis_berkas: 'pdf',
+        batas_mulai: '2026-12-10T08:00:00+08:00',
+        batas_akhir: '2027-01-02T23:59:00+08:00',
+        sudah_diumumkan: true,
+        sudah_kumpul: true,
+        submitted_at: '2026-12-29T19:45:00+08:00',
+        skor: '92.50',
+        status_kelulusan: 'lolos',
+        peringkat: 2,
+        file_submission_url: '#preview-submission-1',
+      },
+      {
+        id: 2,
+        nomor_tahap: 2,
+        nama_tahap: 'Second Stage Submission (Presentation)',
+        jenis_berkas: 'pdf',
+        batas_mulai: '2027-01-16T08:00:00+08:00',
+        batas_akhir: '2027-01-28T23:59:00+08:00',
+        sudah_diumumkan: false,
+        sudah_kumpul: false,
+        submitted_at: null,
+        skor: null,
+        status_kelulusan: null,
+        peringkat: null,
+        file_submission_url: null,
+      },
+    ],
+  },
+  {
+    id: 2,
+    nama_tim: 'Phinisi Tech',
+    kode_tim: 'SW71K9',
+    asal_perguruan_tinggi: 'Institut Teknologi Bontomarannu',
+    nim_ketua: 'F55124008',
+    nama_ketua: 'Nabila Putri',
+    jumlah_anggota: 3,
+    status_verifikasi: 'menunggu',
+    catatan_verifikasi: '',
+    diverifikasi_at: null,
+    verifikator: null,
+    ketua: {
+      id: 12,
+      nama_lengkap: 'Nabila Putri',
+      email: 'nabila.putri@itb.ac.id',
+      no_telepon: '085244556677',
+    },
+    event: {
+      id: 3,
+      nama_event: 'Software Development 2026',
+      jenis_lomba: 'software',
+      label_jenis_lomba: 'Software Dev',
+    },
+    anggota: [
+      { id: 103, nama_lengkap: 'Rizky Pratama', nim: 'F55124019' },
+      { id: 104, nama_lengkap: 'Dina Lestari', nim: 'F55124022' },
+    ],
+    berkasPendaftaran: [
+      { jenis: 'ktm', label: 'KTM Ketua', ada: true, url: '#preview-ktm' },
+      { jenis: 'pakta', label: 'Pakta Integritas', ada: true, url: '#preview-pakta' },
+      { jenis: 'bukti_bayar', label: 'Bukti Pembayaran', ada: false, url: null },
+    ],
+    progressTahap: [
+      {
+        id: 3,
+        nomor_tahap: 1,
+        nama_tahap: 'First Stage Submission',
+        jenis_berkas: 'zip',
+        batas_mulai: '2026-12-10T08:00:00+08:00',
+        batas_akhir: '2027-01-02T23:59:00+08:00',
+        sudah_diumumkan: false,
+        sudah_kumpul: false,
+        submitted_at: null,
+        skor: null,
+        status_kelulusan: null,
+        peringkat: null,
+        file_submission_url: null,
+      },
+    ],
+  },
+  {
+    id: 3,
+    nama_tim: 'Garuda Biz',
+    kode_tim: 'IC22M4',
+    asal_perguruan_tinggi: 'Universitas Indonesia',
+    nim_ketua: '2106750011',
+    nama_ketua: 'Fajar Ramadhan',
+    jumlah_anggota: 2,
+    status_verifikasi: 'ditolak',
+    catatan_verifikasi: 'Bukti pembayaran buram, silakan unggah ulang dengan nominal yang terbaca jelas.',
+    diverifikasi_at: '2026-12-04T14:20:00+08:00',
+    verifikator: { id: 1, nama_lengkap: 'Admin Iterate' },
+    ketua: {
+      id: 13,
+      nama_lengkap: 'Fajar Ramadhan',
+      email: 'fajar.r@ui.ac.id',
+      no_telepon: '087811223344',
+    },
+    event: {
+      id: 2,
+      nama_event: 'ICT Business Development 2026',
+      jenis_lomba: 'ict',
+      label_jenis_lomba: 'ICT Business',
+    },
+    anggota: [
+      { id: 105, nama_lengkap: 'Aulia Azzahra', nim: '2106750045' },
+    ],
+    berkasPendaftaran: [
+      { jenis: 'ktm', label: 'KTM Ketua', ada: true, url: '#preview-ktm' },
+      { jenis: 'pakta', label: 'Pakta Integritas', ada: true, url: '#preview-pakta' },
+      { jenis: 'bukti_bayar', label: 'Bukti Pembayaran', ada: true, url: '#preview-bukti' },
+    ],
+    progressTahap: [],
+  },
+]);
+
+const filteredMockTimPaginator = computed(() => {
+  const q = timSearch.value.trim().toLowerCase();
+  const rows = mockTimList.value.filter((t) => {
+    const matchJenis = !timJenis.value || t.event?.jenis_lomba === timJenis.value;
+    const matchEvent = !timEventId.value || String(t.event?.id) === String(timEventId.value);
+    const matchStatus = !timStatusFilter.value || t.status_verifikasi === timStatusFilter.value;
+    const matchQ = !q
+      || t.nama_tim.toLowerCase().includes(q)
+      || t.kode_tim.toLowerCase().includes(q)
+      || t.asal_perguruan_tinggi.toLowerCase().includes(q)
+      || t.nama_ketua.toLowerCase().includes(q);
+    return matchJenis && matchEvent && matchStatus && matchQ;
+  });
+
+  return {
+    data: rows,
+    current_page: 1,
+    last_page: 1,
+    total: rows.length,
+    per_page: 10,
+    links: null,
+  };
+});
+
+const selectedMockTim = computed(() => {
+  return mockTimList.value.find((t) => t.id === selectedMockTimId.value) ?? null;
+});
+
+const mockTimVerifikasiForm = ref({
+  status_verifikasi: '',
+  catatan_verifikasi: '',
+  processing: false,
+  errors: {},
+});
+
+const openMockTimDetail = (row) => {
+  selectedMockTimId.value = row.id;
+  timFlash.value = '';
+  mockTimVerifikasiForm.value = {
+    status_verifikasi: ['disetujui', 'ditolak'].includes(row.status_verifikasi) ? row.status_verifikasi : '',
+    catatan_verifikasi: row.catatan_verifikasi ?? '',
+    processing: false,
+    errors: {},
+  };
+};
+
+const submitMockTimVerifikasi = () => {
+  const f = mockTimVerifikasiForm.value;
+  const errors = {};
+  if (!['disetujui', 'ditolak'].includes(f.status_verifikasi)) {
+    errors.status_verifikasi = 'Status verifikasi wajib dipilih.';
+  }
+  if (f.status_verifikasi === 'ditolak' && !f.catatan_verifikasi.trim()) {
+    errors.catatan_verifikasi = 'Catatan verifikasi wajib diisi jika tim ditolak.';
+  }
+  f.errors = errors;
+  if (Object.keys(errors).length > 0) return;
+
+  const target = mockTimList.value.find((t) => t.id === selectedMockTimId.value);
+  if (target) {
+    target.status_verifikasi = f.status_verifikasi;
+    target.catatan_verifikasi = f.catatan_verifikasi;
+    target.diverifikasi_at = new Date().toISOString();
+    target.verifikator = { id: 1, nama_lengkap: 'Admin Iterate' };
+    timFlash.value = 'Status verifikasi tim berhasil diperbarui (simulasi frontend).';
+  }
+};
 </script>
 
 <template>
@@ -178,6 +410,18 @@ const toggleButtonLoading = () => {
             @click="activeTab = 'landing-page'"
           >
             3. Landing Page Preview
+          </button>
+          <button
+            type="button"
+            :class="[
+              'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
+              activeTab === 'kelola-tim'
+                ? 'bg-white text-[#5E17EB] shadow-2xs font-bold'
+                : 'text-slate-600 hover:text-[#5E17EB]',
+            ]"
+            @click="activeTab = 'kelola-tim'"
+          >
+            4. Kelola Tim (Jobdesk 6)
           </button>
         </div>
 
@@ -936,6 +1180,61 @@ const toggleButtonLoading = () => {
         <FaqSection />
         <PrizeSection />
       </LandingLayout>
+    </div>
+
+    <!-- TAB 5: JOBDESK 6 KELOLA TIM PREVIEW (TANPA DATABASE) -->
+    <div v-else-if="activeTab === 'kelola-tim'" class="min-h-screen">
+      <AdminLayout
+        :title="selectedMockTim ? 'Detail & Verifikasi Tim' : 'Kelola Tim & Berkas'"
+        :subtitle="selectedMockTim ? selectedMockTim.nama_tim : 'Verifikasi berkas pendaftaran dan pantau progress tim'"
+        current-route="teams"
+        @navigate="selectedMockTimId = null"
+      >
+        <Alert type="info" title="Preview Frontend Tanpa Database (Simulasi Jobdesk 6)">
+          Kamu bisa langsung menguji Filter, Search, tombol "Lihat Detail", verifikasi Status + Catatan, serta Progress Kompetisi di sini tanpa menunggu database/routes.
+        </Alert>
+
+        <Alert v-if="timFlash" type="success" dismissible @dismiss="timFlash = ''">
+          {{ timFlash }}
+        </Alert>
+
+        <TimTableCard
+          v-if="!selectedMockTim"
+          :tim="filteredMockTimPaginator"
+          v-model:search="timSearch"
+          v-model:jenis="timJenis"
+          v-model:event-id="timEventId"
+          v-model:status="timStatusFilter"
+          :opsi-jenis-lomba="[
+            { value: 'uiux', label: 'UI/UX' },
+            { value: 'ict', label: 'ICT Business' },
+            { value: 'software', label: 'Software Dev' },
+          ]"
+          :opsi-event="[
+            { value: '1', label: 'UI/UX Iterate 2026 (UI/UX)' },
+            { value: '2', label: 'ICT Business Development 2026 (ICT Business)' },
+            { value: '3', label: 'Software Development 2026 (Software Dev)' },
+          ]"
+          :opsi-status="[
+            { value: 'menunggu', label: 'Menunggu' },
+            { value: 'disetujui', label: 'Disetujui' },
+            { value: 'ditolak', label: 'Ditolak' },
+          ]"
+          @reset="timSearch = ''; timJenis = ''; timEventId = ''; timStatusFilter = ''"
+          @detail="openMockTimDetail"
+        />
+
+        <TimDetailContent
+          v-else
+          :tim="selectedMockTim"
+          :anggota="selectedMockTim.anggota"
+          :berkas-pendaftaran="selectedMockTim.berkasPendaftaran"
+          :progress-tahap="selectedMockTim.progressTahap"
+          :form="mockTimVerifikasiForm"
+          @back="selectedMockTimId = null; timFlash = ''"
+          @submit="submitMockTimVerifikasi"
+        />
+      </AdminLayout>
     </div>
 
   </div>
