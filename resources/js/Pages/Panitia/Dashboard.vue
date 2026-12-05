@@ -47,16 +47,12 @@ const adminName = computed(() => page.props.auth?.user?.nama_lengkap || 'Panitia
           </p>
         </div>
 
-        <div
+        <img
           v-if="appSettings.logo_url"
-          class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white/15 border border-white/25 backdrop-blur-xs p-3 flex items-center justify-center shrink-0"
-        >
-          <img
-            :src="appSettings.logo_url"
-            :alt="appName"
-            class="w-full h-full object-contain"
-          />
-        </div>
+          :src="appSettings.logo_url"
+          :alt="appName"
+          class="w-24 h-24 sm:w-28 sm:h-28 object-contain shrink-0 drop-shadow-md"
+        />
         <div
           v-else
           class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-xs flex items-center justify-center shrink-0"

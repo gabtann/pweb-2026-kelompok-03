@@ -332,6 +332,8 @@ const submitMockSettings = () => {
   }
 
   settingsFlash.value = 'Pengaturan aplikasi berhasil diperbarui (simulasi frontend).';
+};
+
 // Mock state for Jobdesk 6 (Kelola Tim, Verifikasi Berkas & Progress Tim without DB)
 const timSearch = ref('');
 const timJenis = ref('');
@@ -1593,6 +1595,9 @@ const submitMockTimVerifikasi = () => {
             @submit="submitMockSettings"
           />
         </div>
+      </AdminLayout>
+    </div>
+
     <!-- TAB 6: JOBDESK 6 KELOLA TIM PREVIEW (TANPA DATABASE) -->
     <div v-else-if="activeTab === 'kelola-tim'" class="min-h-screen">
       <AdminLayout
