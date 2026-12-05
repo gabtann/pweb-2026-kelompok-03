@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\AppSetting;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -36,9 +37,21 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+        $appSettings = AppSetting::query()->where('singleton_key', AppSetting::SINGLETON_KEY)->first();
 
         return [
             ...parent::share($request),
+            'appSettings' => [
+                'nama_aplikasi' => $appSettings?->nama_aplikasi ?? 'Iterate',
+                'deskripsi_aplikasi' => $appSettings?->deskripsi_aplikasi,
+                'logo_url' => $appSettings?->logoUrl(),
+                'email_pengelola' => $appSettings?->email_pengelola,
+                'nomor_whatsapp' => $appSettings?->nomor_whatsapp,
+                'informasi_kontak' => $appSettings?->informasi_kontak,
+                'tentang_aplikasi' => $appSettings?->tentang_aplikasi,
+                'syarat_ketentuan' => $appSettings?->syarat_ketentuan,
+                'kebijakan_privasi' => $appSettings?->kebijakan_privasi,
+            ],
             'auth' => [
                 // Hanya kolom aman; jangan pernah share password/remember_token.
                 'user' => $user?->only(['id', 'nama_lengkap', 'email', 'role']),
