@@ -50,6 +50,14 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  digitsOnly: {
+    type: Boolean,
+    default: false,
+  },
+  maxlength: {
+    type: [Number, String],
+    default: null,
+  },
 });
 
 const emit = defineEmits(['update:modelValue', 'change', 'blur', 'focus']);
@@ -76,7 +84,15 @@ const handleInput = (event) => {
     emit('update:modelValue', props.multiple ? files : files[0]);
     emit('change', event);
   } else {
-    emit('update:modelValue', event.target.value);
+    let value = event.target.value;
+    if (props.digitsOnly) {
+      value = value.replace(/\D/g, '');
+      if (props.maxlength) {
+        value = value.slice(0, Number(props.maxlength));
+      }
+      event.target.value = value;
+    }
+    emit('update:modelValue', value);
   }
 };
 
@@ -149,6 +165,9 @@ const triggerFileInput = () => {
         :required="required"
         :disabled="disabled"
         :readonly="readonly"
+        :maxlength="maxlength"
+        :inputmode="digitsOnly ? 'numeric' : undefined"
+        :pattern="digitsOnly ? '[0-9]*' : undefined"
         :class="[
           'block w-full rounded-xl text-sm transition-all duration-150',
           'placeholder:text-slate-400 text-slate-800 bg-white',

@@ -5,6 +5,7 @@ import PublicLayout from '../../Layouts/PublicLayout.vue';
 import LandingLayout from '../../Layouts/LandingLayout.vue';
 import TimTableCard from '../../Pages/Panitia/Tim/Partials/TimTableCard.vue';
 import TimDetailContent from '../../Pages/Panitia/Tim/Partials/TimDetailContent.vue';
+import AkunForm from '../../Pages/Panitia/Akun/Partials/AkunForm.vue';
 import HeroSection from '../Landing/HeroSection.vue';
 import AboutSection from '../Landing/AboutSection.vue';
 import CompetitionCarousel from '../Landing/CompetitionCarousel.vue';
@@ -108,6 +109,167 @@ const toggleButtonLoading = () => {
   setTimeout(() => {
     isLoadingBtn.value = false;
   }, 2500);
+};
+
+// Mock state for Jobdesk 4 (Kelola Akun Preview without database)
+const akunPreviewMode = ref('index'); // 'index' | 'create' | 'edit'
+const akunSearch = ref('');
+const akunRoleFilter = ref('');
+const akunFlash = ref('');
+const akunToDelete = ref(null);
+const mockAccounts = ref([
+  {
+    id: 1,
+    nama_lengkap: 'Admin Iterate',
+    email: 'admin@iterate.test',
+    no_telepon: '081200001111',
+    role: 'panitia',
+    label_role: 'Panitia',
+    dapat_dihapus: false,
+  },
+  {
+    id: 2,
+    nama_lengkap: 'Andi Pratama',
+    email: 'andi.pratama@student.unhas.ac.id',
+    no_telepon: '081234567890',
+    role: 'peserta',
+    label_role: 'Peserta',
+    dapat_dihapus: false, // sudah ketua tim
+  },
+  {
+    id: 3,
+    nama_lengkap: 'Budi Santoso',
+    email: 'budi@example.com',
+    no_telepon: '085399887766',
+    role: 'peserta',
+    label_role: 'Peserta',
+    dapat_dihapus: true, // belum punya tim
+  },
+  {
+    id: 4,
+    nama_lengkap: 'Rani Wijaya',
+    email: 'rani.w@example.com',
+    no_telepon: '082144556677',
+    role: 'peserta',
+    label_role: 'Peserta',
+    dapat_dihapus: true,
+  },
+]);
+
+const akunColumns = [
+  { key: 'nama_lengkap', label: 'Pengguna' },
+  { key: 'email', label: 'Email' },
+  { key: 'no_telepon', label: 'No. Telepon' },
+  { key: 'role', label: 'Role', align: 'center' },
+];
+
+const filteredMockAccounts = computed(() => {
+  const q = akunSearch.value.trim().toLowerCase();
+  return mockAccounts.value.filter((item) => {
+    const matchRole = !akunRoleFilter.value || item.role === akunRoleFilter.value;
+    const matchSearch = !q
+      || item.nama_lengkap.toLowerCase().includes(q)
+      || item.email.toLowerCase().includes(q)
+      || (item.no_telepon || '').includes(q);
+    return matchRole && matchSearch;
+  });
+});
+
+const mockAkunForm = ref({
+  id: null,
+  nama_lengkap: '',
+  email: '',
+  no_telepon: '',
+  password: '',
+  password_confirmation: '',
+  role: 'peserta',
+  label_role: 'Peserta',
+  processing: false,
+  errors: {},
+});
+
+const openCreateAkunPreview = () => {
+  mockAkunForm.value = {
+    id: null,
+    nama_lengkap: '',
+    email: '',
+    no_telepon: '',
+    password: '',
+    password_confirmation: '',
+    role: 'peserta',
+    label_role: 'Peserta',
+    processing: false,
+    errors: {},
+  };
+  akunPreviewMode.value = 'create';
+};
+
+const openEditAkunPreview = (row) => {
+  mockAkunForm.value = {
+    id: row.id,
+    nama_lengkap: row.nama_lengkap,
+    email: row.email,
+    no_telepon: row.no_telepon,
+    password: '',
+    password_confirmation: '',
+    role: row.role,
+    label_role: row.label_role,
+    processing: false,
+    errors: {},
+  };
+  akunPreviewMode.value = 'edit';
+};
+
+const submitMockAkun = () => {
+  const f = mockAkunForm.value;
+  const errors = {};
+  if (!f.nama_lengkap.trim()) errors.nama_lengkap = 'Nama lengkap wajib diisi.';
+  if (!f.email.trim()) errors.email = 'Email wajib diisi.';
+  if (!f.no_telepon.trim()) {
+    errors.no_telepon = 'No. telepon wajib diisi.';
+  } else if (!/^\d+$/.test(f.no_telepon.trim())) {
+    errors.no_telepon = 'No. telepon hanya boleh berisi angka.';
+  }
+  if (akunPreviewMode.value === 'create' && f.password.length < 8) {
+    errors.password = 'Password minimal 8 karakter.';
+  }
+  if ((akunPreviewMode.value === 'create' || f.password) && f.password !== f.password_confirmation) {
+    errors.password_confirmation = 'Konfirmasi password tidak cocok.';
+  }
+  f.errors = errors;
+  if (Object.keys(errors).length > 0) return;
+
+  if (akunPreviewMode.value === 'create') {
+    mockAccounts.value.push({
+      id: Date.now(),
+      nama_lengkap: f.nama_lengkap,
+      email: f.email,
+      no_telepon: f.no_telepon,
+      role: 'peserta',
+      label_role: 'Peserta',
+      dapat_dihapus: true,
+    });
+    akunFlash.value = 'Akun berhasil ditambahkan (simulasi frontend).';
+  } else {
+    const idx = mockAccounts.value.findIndex((a) => a.id === f.id);
+    if (idx !== -1) {
+      mockAccounts.value[idx] = {
+        ...mockAccounts.value[idx],
+        nama_lengkap: f.nama_lengkap,
+        email: f.email,
+        no_telepon: f.no_telepon,
+      };
+    }
+    akunFlash.value = 'Akun berhasil diperbarui (simulasi frontend).';
+  }
+  akunPreviewMode.value = 'index';
+};
+
+const confirmDeleteMockAkun = () => {
+  if (!akunToDelete.value) return;
+  mockAccounts.value = mockAccounts.value.filter((a) => a.id !== akunToDelete.value.id);
+  akunFlash.value = `Akun ${akunToDelete.value.nama_lengkap} berhasil dihapus (simulasi frontend).`;
+  akunToDelete.value = null;
 };
 
 // Mock state for Jobdesk 6 (Kelola Tim, Verifikasi Berkas & Progress Tim without DB)
@@ -415,13 +577,25 @@ const submitMockTimVerifikasi = () => {
             type="button"
             :class="[
               'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
+              activeTab === 'crud-akun'
+                ? 'bg-white text-[#5E17EB] shadow-2xs font-bold'
+                : 'text-slate-600 hover:text-[#5E17EB]',
+            ]"
+            @click="activeTab = 'crud-akun'"
+          >
+            4. Kelola Akun (Jobdesk 4)
+          </button>
+          <button
+            type="button"
+            :class="[
+              'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
               activeTab === 'kelola-tim'
                 ? 'bg-white text-[#5E17EB] shadow-2xs font-bold'
                 : 'text-slate-600 hover:text-[#5E17EB]',
             ]"
             @click="activeTab = 'kelola-tim'"
           >
-            4. Kelola Tim (Jobdesk 6)
+            5. Kelola Tim (Jobdesk 6)
           </button>
         </div>
 
@@ -1182,7 +1356,146 @@ const submitMockTimVerifikasi = () => {
       </LandingLayout>
     </div>
 
-    <!-- TAB 5: JOBDESK 6 KELOLA TIM PREVIEW (TANPA DATABASE) -->
+    <!-- TAB 5: JOBDESK 4 KELOLA AKUN PREVIEW (TANPA DATABASE) -->
+    <div v-else-if="activeTab === 'crud-akun'" class="min-h-screen">
+      <AdminLayout
+        :title="akunPreviewMode === 'create' ? 'Tambah Akun' : akunPreviewMode === 'edit' ? 'Edit Akun' : 'Kelola Akun'"
+        :subtitle="akunPreviewMode === 'create' ? 'Buat akun peserta baru' : akunPreviewMode === 'edit' ? mockAkunForm.nama_lengkap : 'Daftar akun pengguna yang terdaftar pada sistem'"
+        current-route="accounts"
+      >
+        <Alert type="info" title="Preview Frontend Tanpa Database (Simulasi Jobdesk 4)">
+          Kamu bisa mencoba langsung fitur Search, Filter Role, Tambah Akun, Edit Akun, dan Modal Hapus di sini tanpa perlu setup MySQL.
+        </Alert>
+
+        <Alert v-if="akunFlash" type="success" dismissible @dismiss="akunFlash = ''">
+          {{ akunFlash }}
+        </Alert>
+
+        <!-- Mode Index -->
+        <template v-if="akunPreviewMode === 'index'">
+          <div class="bg-white rounded-2xl border border-slate-100 shadow-2xs p-4 sm:p-5">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 flex-1">
+                <div class="sm:col-span-7">
+                  <Input
+                    v-model="akunSearch"
+                    type="text"
+                    label="Cari Akun"
+                    placeholder="Cari nama, email, atau no. telepon..."
+                  >
+                    <template #icon-left>
+                      <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                      </svg>
+                    </template>
+                  </Input>
+                </div>
+                <div class="sm:col-span-5">
+                  <Select
+                    v-model="akunRoleFilter"
+                    label="Filter Role"
+                    :options="[
+                      { value: '', label: 'Semua role' },
+                      { value: 'panitia', label: 'Panitia' },
+                      { value: 'peserta', label: 'Peserta' },
+                    ]"
+                  />
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2.5 shrink-0">
+                <Button
+                  v-if="akunSearch || akunRoleFilter"
+                  variant="outline"
+                  @click="akunSearch = ''; akunRoleFilter = ''"
+                >
+                  Reset
+                </Button>
+                <Button @click="openCreateAkunPreview">
+                  <template #icon-left>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                  </template>
+                  Tambah Akun
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          <Table
+            :columns="akunColumns"
+            :rows="filteredMockAccounts"
+            empty-text="Tidak ada akun yang sesuai dengan pencarian."
+          >
+            <template #cell(nama_lengkap)="{ row }">
+              <div class="flex items-center gap-3">
+                <Avatar :name="row.nama_lengkap" size="sm" />
+                <span class="font-semibold text-slate-800">{{ row.nama_lengkap }}</span>
+              </div>
+            </template>
+            <template #cell(role)="{ row }">
+              <Badge :variant="row.role === 'panitia' ? 'purple' : 'info'" dot>
+                {{ row.label_role }}
+              </Badge>
+            </template>
+            <template #actions="{ row }">
+              <Button size="sm" variant="secondary" @click="openEditAkunPreview(row)">Edit</Button>
+              <Button
+                size="sm"
+                variant="danger"
+                :disabled="!row.dapat_dihapus"
+                :title="row.dapat_dihapus ? 'Hapus akun' : (row.role === 'panitia' ? 'Akun panitia tidak bisa dihapus' : 'Akun sudah menjadi ketua tim terdaftar')"
+                @click="akunToDelete = row"
+              >
+                Hapus
+              </Button>
+            </template>
+            <template #footer>
+              <Pagination
+                :current-page="1"
+                :total-pages="1"
+                :total-items="filteredMockAccounts.length"
+                :per-page="10"
+              />
+            </template>
+          </Table>
+        </template>
+
+        <!-- Mode Create / Edit (Uses real AkunForm.vue) -->
+        <div v-else class="max-w-3xl">
+          <AkunForm
+            :form="mockAkunForm"
+            :is-edit="akunPreviewMode === 'edit'"
+            :role="mockAkunForm.role"
+            :role-label="mockAkunForm.label_role"
+            :submit-label="akunPreviewMode === 'edit' ? 'Simpan Perubahan' : 'Simpan Akun'"
+            :cancel-action="() => (akunPreviewMode = 'index')"
+            @submit="submitMockAkun"
+          />
+        </div>
+
+        <Modal
+          :show="akunToDelete !== null"
+          title="Hapus Akun"
+          variant="danger"
+          @close="akunToDelete = null"
+        >
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Yakin ingin menghapus akun <strong>{{ akunToDelete?.nama_lengkap }}</strong> ({{ akunToDelete?.email }})?
+            Tindakan ini tidak dapat dibatalkan.
+          </p>
+          <template #footer>
+            <div class="flex justify-end gap-3">
+              <Button variant="outline" @click="akunToDelete = null">Batal</Button>
+              <Button variant="danger" @click="confirmDeleteMockAkun">Hapus Akun</Button>
+            </div>
+          </template>
+        </Modal>
+      </AdminLayout>
+    </div>
+
+    <!-- TAB 6: JOBDESK 6 KELOLA TIM PREVIEW (TANPA DATABASE) -->
     <div v-else-if="activeTab === 'kelola-tim'" class="min-h-screen">
       <AdminLayout
         :title="selectedMockTim ? 'Detail & Verifikasi Tim' : 'Kelola Tim & Berkas'"
