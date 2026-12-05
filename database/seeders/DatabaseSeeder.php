@@ -6,7 +6,8 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Seeder demo/dev. Hanya jalan di local dan testing.
+ * AppSettingSeeder berjalan di semua environment agar singleton pengaturan
+ * aplikasi selalu tersedia. Demo seeder hanya berjalan di local/testing.
  *
  * Sengaja TIDAK memakai WithoutModelEvents: Tim::booted() membuat kode_tim
  * lewat event "creating", dan akan terlewat jika event model dimatikan.
@@ -16,6 +17,8 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->call(AppSettingSeeder::class);
+
         if (! app()->environment(['local', 'testing'])) {
             return;
         }
