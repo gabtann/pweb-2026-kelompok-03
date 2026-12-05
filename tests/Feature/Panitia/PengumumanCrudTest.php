@@ -14,9 +14,6 @@ uses(TestCase::class, RefreshDatabase::class);
 
 beforeEach(function () {
     $this->withoutVite();
-    // Halaman Vue Panitia/Pengumuman/* dan Peserta/Pengumuman/* dibuat Aji dan Hanz.
-    // Hapus baris ini setelah file-nya ada.
-    config(['inertia.testing.ensure_pages_exist' => false]);
 });
 
 function adminPengumuman(): User
