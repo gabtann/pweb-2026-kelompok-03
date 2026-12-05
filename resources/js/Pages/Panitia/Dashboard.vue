@@ -25,6 +25,7 @@ const adminName = computed(() => page.props.auth?.user?.nama_lengkap || 'Panitia
   <PanitiaPage
     title="Dashboard Admin"
     :subtitle="`Ringkasan aktivitas dan statistik ${appName}`"
+    :pending-teams="stats.tim.menunggu"
     current-route="dashboard"
   >
     <!-- Welcome Banner -->

@@ -15,6 +15,11 @@
     @inertiaHead
 </head>
 <body class="h-full font-sans text-slate-800 antialiased selection:bg-[#5E17EB] selection:text-white">
+    @auth
+        <form id="logout-form" action="{{ route('logout') }}" method="post" hidden>
+            @csrf
+        </form>
+    @endauth
     @inertia
 </body>
 </html>
