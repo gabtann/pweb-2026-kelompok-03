@@ -14,8 +14,6 @@ uses(TestCase::class, RefreshDatabase::class);
 beforeEach(function () {
     $this->withoutVite();
     Storage::fake('public');
-    // Halaman Vue Pengaturan dibuat Aji. Hapus baris ini setelah file-nya ada.
-    config(['inertia.testing.ensure_pages_exist' => false]);
 });
 
 function adminPengaturan(array $override = []): User

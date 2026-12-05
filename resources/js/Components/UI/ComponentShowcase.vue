@@ -4,6 +4,7 @@ import AdminLayout from '../../Layouts/AdminLayout.vue';
 import PublicLayout from '../../Layouts/PublicLayout.vue';
 import LandingLayout from '../../Layouts/LandingLayout.vue';
 import AkunForm from '../../Pages/Panitia/Akun/Partials/AkunForm.vue';
+import PengaturanForm from '../../Pages/Panitia/Pengaturan/Partials/PengaturanForm.vue';
 import HeroSection from '../Landing/HeroSection.vue';
 import AboutSection from '../Landing/AboutSection.vue';
 import CompetitionCarousel from '../Landing/CompetitionCarousel.vue';
@@ -269,6 +270,67 @@ const confirmDeleteMockAkun = () => {
   akunFlash.value = `Akun ${akunToDelete.value.nama_lengkap} berhasil dihapus (simulasi frontend).`;
   akunToDelete.value = null;
 };
+
+// Mock state for Jobdesk 7 Settings Preview
+const settingsFlash = ref('');
+const defaultMockSettings = {
+  nama_aplikasi: 'Iterate 2026',
+  deskripsi_aplikasi: 'Platform resmi pendaftaran kompetisi teknologi dan seminar nasional mahasiswa.',
+  logo: null,
+  email_pengelola: 'panitia@iterate.ac.id',
+  nomor_whatsapp: '081234567890',
+  informasi_kontak: 'Sekretariat Panitia Iterate 2026, Gedung A Kampus Unhas (09.00 - 17.00 WITA)',
+  tentang_aplikasi: 'Iterate 2026 adalah ajang kompetisi teknologi tahunan yang mempertemukan inovator muda di bidang UI/UX, Software Development, dan ICT Business.',
+  syarat_ketentuan: 'Peserta merupakan mahasiswa aktif yang terdaftar di perguruan tinggi Indonesia dan wajib melengkapi berkas pendaftaran sebelum batas waktu.',
+  kebijakan_privasi: 'Seluruh data tim dan berkas pendaftaran hanya digunakan untuk keperluan administrasi dan verifikasi lomba Iterate 2026.',
+};
+const mockSettingsLogoUrl = ref(null);
+const mockSidebarBrandName = ref(defaultMockSettings.nama_aplikasi);
+const mockSettingsForm = ref({
+  ...defaultMockSettings,
+  errors: {},
+  processing: false,
+  clearErrors() {
+    this.errors = {};
+  },
+});
+
+const resetMockSettings = () => {
+  if (mockSettingsLogoUrl.value?.startsWith('blob:')) {
+    URL.revokeObjectURL(mockSettingsLogoUrl.value);
+  }
+  mockSettingsLogoUrl.value = null;
+  mockSidebarBrandName.value = defaultMockSettings.nama_aplikasi;
+  Object.assign(mockSettingsForm.value, {
+    ...defaultMockSettings,
+    errors: {},
+  });
+  settingsFlash.value = '';
+};
+
+const submitMockSettings = () => {
+  const f = mockSettingsForm.value;
+  f.errors = {};
+
+  if (!f.nama_aplikasi?.trim()) {
+    f.errors.nama_aplikasi = 'Nama aplikasi wajib diisi.';
+    return;
+  }
+  if (f.email_pengelola && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email_pengelola)) {
+    f.errors.email_pengelola = 'Email pengelola harus berupa alamat email yang valid.';
+    return;
+  }
+
+  mockSidebarBrandName.value = f.nama_aplikasi.trim();
+  if (f.logo instanceof File) {
+    if (mockSettingsLogoUrl.value?.startsWith('blob:')) {
+      URL.revokeObjectURL(mockSettingsLogoUrl.value);
+    }
+    mockSettingsLogoUrl.value = URL.createObjectURL(f.logo);
+  }
+
+  settingsFlash.value = 'Pengaturan aplikasi berhasil diperbarui (simulasi frontend).';
+};
 </script>
 
 <template>
@@ -352,6 +414,18 @@ const confirmDeleteMockAkun = () => {
             @click="activeTab = 'crud-akun'"
           >
             4. Kelola Akun (Jobdesk 4)
+          </button>
+          <button
+            type="button"
+            :class="[
+              'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
+              activeTab === 'settings-form'
+                ? 'bg-white text-[#5E17EB] shadow-2xs font-bold'
+                : 'text-slate-600 hover:text-[#5E17EB]',
+            ]"
+            @click="activeTab = 'settings-form'"
+          >
+            5. Pengaturan (Jobdesk 7)
           </button>
         </div>
 
@@ -1248,6 +1322,35 @@ const confirmDeleteMockAkun = () => {
             </div>
           </template>
         </Modal>
+      </AdminLayout>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 5: JOBDESK 7 PENGATURAN APLIKASI (STANDALONE PREVIEW)            -->
+    <!-- =================================================================== -->
+    <div v-else-if="activeTab === 'settings-form'" class="min-h-screen">
+      <AdminLayout
+        title="Pengaturan Aplikasi"
+        subtitle="Kelola identitas, kontak resmi, dan informasi umum aplikasi Iterate"
+        current-route="settings"
+        :user="{ name: 'Admin Panitia', role: 'Panitia Admin', email: 'panitia@iterate.ac.id' }"
+        :brand-name="mockSidebarBrandName"
+        :brand-logo-url="mockSettingsLogoUrl"
+        @navigate="(item) => alert('Navigasi ke: ' + item.href)"
+        @logout="() => alert('Logout berhasil disimulasikan!')"
+      >
+        <Alert v-if="settingsFlash" type="success" dismissible @dismiss="settingsFlash = ''">
+          {{ settingsFlash }}
+        </Alert>
+
+        <div class="max-w-4xl">
+          <PengaturanForm
+            :form="mockSettingsForm"
+            :logo-url="mockSettingsLogoUrl"
+            :reset-action="resetMockSettings"
+            @submit="submitMockSettings"
+          />
+        </div>
       </AdminLayout>
     </div>
 
