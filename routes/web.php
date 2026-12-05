@@ -1,4 +1,3 @@
-﻿
 <?php
 
 use App\Http\Controllers\AuthController;
@@ -8,9 +7,11 @@ use App\Http\Controllers\Panitia\AppSettingController;
 use App\Http\Controllers\Panitia\EventController;
 use App\Http\Controllers\Panitia\PengumumanController;
 use App\Http\Controllers\Panitia\TahapLombaController;
+use App\Http\Controllers\Panitia\TimBerkasController;
+use App\Http\Controllers\Panitia\TimController;
 use App\Http\Controllers\Peserta\EventController as PesertaEventController;
 use App\Http\Controllers\Peserta\PengumumanController as PesertaPengumumanController;
-use App\Http\Controllers\Peserta\TimController;
+use App\Http\Controllers\Peserta\TimController as PesertaTimController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -46,6 +47,14 @@ Route::prefix('panitia')->name('panitia.')->middleware(['auth', 'role:panitia'])
     Route::view('/dashboard', 'panitia.dashboard')->name('dashboard');
 
     Route::resource('event', EventController::class);
+    Route::resource('event.tahap', TahapLombaController::class)->except(['index', 'show'])->scoped();
+
+    Route::resource('tim', TimController::class)->only(['index', 'show', 'edit', 'update']);
+    Route::get('tim/{tim}/berkas/{jenis}', [TimBerkasController::class, 'showBerkasPendaftaran'])
+        ->whereIn('jenis', ['ktm', 'pakta', 'bukti_bayar'])
+        ->name('tim.berkas.show');
+    Route::get('tim/{tim}/pengumpulan/{pengumpulan}/file', [TimBerkasController::class, 'showFileSubmission'])
+        ->name('tim.pengumpulan.file');
     Route::resource('akun', AkunController::class)->except(['show']);
 
     Route::get('pengaturan', [AppSettingController::class, 'edit'])->name('pengaturan.edit');
@@ -55,10 +64,6 @@ Route::prefix('panitia')->name('panitia.')->middleware(['auth', 'role:panitia'])
         ->name('pengumuman.publikasi');
 
     Route::resource('pengumuman', PengumumanController::class)->except(['show']);
-
-    Route::resource('event.tahap', TahapLombaController::class)
-        ->except(['index', 'show'])
-        ->scoped();
 });
 
 Route::prefix('peserta')->name('peserta.')->middleware(['auth', 'role:peserta'])->group(function () {
@@ -67,13 +72,13 @@ Route::prefix('peserta')->name('peserta.')->middleware(['auth', 'role:peserta'])
     Route::get('/event', [PesertaEventController::class, 'index'])
         ->name('event.index');
 
-    Route::get('/event/{event}/daftar', [TimController::class, 'create'])
+    Route::get('/event/{event}/daftar', [PesertaTimController::class, 'create'])
         ->name('tim.create');
 
-    Route::post('/event/{event}/daftar', [TimController::class, 'store'])
+    Route::post('/event/{event}/daftar', [PesertaTimController::class, 'store'])
         ->name('tim.store');
 
-    Route::resource('tim', TimController::class)
+    Route::resource('tim', PesertaTimController::class)
         ->only(['index', 'edit', 'update', 'destroy']);
 
     Route::get('/pengumuman', [PesertaPengumumanController::class, 'index'])
