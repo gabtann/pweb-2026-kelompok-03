@@ -1,9 +1,10 @@
-
+﻿
 <?php
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BerkasTimController;
 use App\Http\Controllers\Panitia\AkunController;
+use App\Http\Controllers\Panitia\AppSettingController;
 use App\Http\Controllers\Panitia\EventController;
 use App\Http\Controllers\Panitia\PengumumanController;
 use App\Http\Controllers\Panitia\TahapLombaController;
@@ -46,6 +47,9 @@ Route::prefix('panitia')->name('panitia.')->middleware(['auth', 'role:panitia'])
 
     Route::resource('event', EventController::class);
     Route::resource('akun', AkunController::class)->except(['show']);
+
+    Route::get('pengaturan', [AppSettingController::class, 'edit'])->name('pengaturan.edit');
+    Route::put('pengaturan', [AppSettingController::class, 'update'])->name('pengaturan.update');
 
     Route::post('pengumuman/{pengumuman}/publikasi', [PengumumanController::class, 'publikasi'])
         ->name('pengumuman.publikasi');
