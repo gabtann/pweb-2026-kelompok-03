@@ -116,6 +116,9 @@ Route::prefix('peserta')->name('peserta.')->middleware(['auth', 'role:peserta'])
     Route::get('/event', [PesertaEventController::class, 'index'])
         ->name('event.index');
 
+    Route::get('/event/{event}', [PesertaEventController::class, 'show'])
+        ->name('event.show');
+
     Route::get('/event/{event}/daftar', [PesertaTimController::class, 'create'])
         ->name('tim.create');
 
