@@ -17,6 +17,8 @@ use InvalidArgumentException;
 
 class TimController extends Controller
 {
+    private const DISK = 'local';
+
     public function index(Request $request): Response
     {
         $jenis = $request->query('jenis');

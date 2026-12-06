@@ -10,6 +10,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TimBerkasController extends Controller
 {
+    private const DISK = 'local';
+
     /**
      * Download berkas pendaftaran tim (ktm/pakta/bukti_bayar) secara terotorisasi.
      */

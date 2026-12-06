@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             \App\Http\Middleware\HandleInertiaRequests::class,
+            \App\Http\Middleware\PreventAuthenticatedCache::class,
         ]);
 
         // TODO: ganti ke route('login') setelah fitur auth (branch teman) di-merge.
