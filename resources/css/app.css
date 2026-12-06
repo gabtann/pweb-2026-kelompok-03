@@ -6,4 +6,70 @@
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-display: 'Outfit', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-bubble: 'Fredoka', 'Outfit', ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 5.5rem;
+    }
+}
+
+/* Cosmic & Display Visual Utilities */
+.bg-cosmic-grid {
+    background-image:
+        radial-gradient(circle at 1px 1px, rgba(216, 180, 254, 0.14) 1px, transparent 0);
+    background-size: 34px 34px;
+}
+
+.text-bubble-outline {
+    -webkit-text-stroke: 2px rgba(94, 23, 235, 0.75);
+    paint-order: stroke fill;
+    text-shadow:
+        0 4px 0 rgba(76, 12, 145, 0.85),
+        0 10px 30px rgba(230, 57, 86, 0.55),
+        0 0 50px rgba(181, 23, 158, 0.4);
+}
+
+@keyframes floatSlow {
+    0%, 100% {
+        transform: translateY(0px);
+    }
+    50% {
+        transform: translateY(-8px);
+    }
+}
+
+@keyframes twinkle {
+    0%, 100% {
+        opacity: 0.25;
+        transform: scale(0.85);
+    }
+    50% {
+        opacity: 0.95;
+        transform: scale(1.15);
+    }
+}
+
+.animate-float-slow {
+    animation: floatSlow 5s ease-in-out infinite;
+}
+
+.animate-twinkle {
+    animation: twinkle 4s ease-in-out infinite;
+}
+
+/* Smooth Scroll Reveal */
+.scroll-reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.scroll-reveal.is-revealed {
+    opacity: 1;
+    transform: translateY(0);
 }

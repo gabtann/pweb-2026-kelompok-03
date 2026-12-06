@@ -1,0 +1,1 @@
+@extends('auth.form', ['mode' => 'register'])
