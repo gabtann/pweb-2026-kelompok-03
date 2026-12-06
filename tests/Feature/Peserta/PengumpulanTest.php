@@ -2,6 +2,7 @@
 
 use App\Models\Event;
 use App\Models\Pengumpulan;
+use App\Models\Pengumuman;
 use App\Models\TahapLomba;
 use App\Models\Tim;
 use App\Models\User;
@@ -10,6 +11,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
@@ -44,15 +47,15 @@ function proposalPesertaFixture(string $jenisBerkas = 'pdf', array $tahapOverrid
 
 function proposalUploadUrl(Tim $tim, TahapLomba $tahap): string
 {
-    return route('peserta.pengumpulan.store', [
+    return route('peserta.tim.pengumpulan.store', [
         'tim' => $tim,
-        'tahapLomba' => $tahap,
+        'tahap' => $tahap,
     ]);
 }
 
 function proposalDownloadUrl(Tim $tim, Pengumpulan $pengumpulan): string
 {
-    return route('peserta.pengumpulan.download', [
+    return route('peserta.tim.pengumpulan.file', [
         'tim' => $tim,
         'pengumpulan' => $pengumpulan,
     ]);
@@ -61,13 +64,19 @@ function proposalDownloadUrl(Tim $tim, Pengumpulan $pengumpulan): string
 function proposalPesertaFile(string $extension, int $sizeKb = 100): UploadedFile
 {
     $mime = match ($extension) {
-        'pdf' => 'application/pdf',
         'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
         'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         default => 'text/plain',
     };
 
     return UploadedFile::fake()->create("proposal.{$extension}", $sizeKb, $mime);
+}
+
+function proposalPdfFile(int $sizeKb = 100): UploadedFile
+{
+    return UploadedFile::fake()
+        ->createWithContent('proposal.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n")
+        ->size($sizeKb);
 }
 
 function pengumpulanProposalUntuk(Tim $tim, TahapLomba $tahap, string $path, array $attributes = []): Pengumpulan
@@ -79,22 +88,39 @@ function pengumpulanProposalUntuk(Tim $tim, TahapLomba $tahap, string $path, arr
     ], $attributes));
 }
 
-it('peserta dapat mengunggah PDF dan menyimpannya secara privat', function () {
+it('peserta dapat melihat tahap terbuka, mengunggah PDF privat, dan mengunduh proposalnya', function () {
     [$peserta, $tim, $tahap] = proposalPesertaFixture();
+    $uploadUrl = proposalUploadUrl($tim, $tahap);
+
+    $this->actingAs($peserta)->get('/peserta/tim')
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Peserta/Tim/Index')
+            ->where('tim.data.0.tahapan.0.upload_url', $uploadUrl));
 
     $this->actingAs($peserta)
         ->from('/peserta/tim')
-        ->post(proposalUploadUrl($tim, $tahap), [
-            'file_submission' => proposalPesertaFile('pdf'),
+        ->post($uploadUrl, [
+            'file_submission' => $this->uploadNyata(
+                'proposal.pdf',
+                "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n"
+            ),
         ])
         ->assertRedirect('/peserta/tim')
-        ->assertSessionHas('success');
+        ->assertSessionHasNoErrors();
 
-    $pengumpulan = Pengumpulan::query()->where('tim_id', $tim->id)->firstOrFail();
-
-    expect($pengumpulan->tahap_lomba_id)->toBe($tahap->id);
+    $pengumpulan = $tim->pengumpulan()->sole();
     Storage::disk('local')->assertExists($pengumpulan->file_submission);
     Storage::disk('public')->assertMissing($pengumpulan->file_submission);
+
+    $downloadUrl = proposalDownloadUrl($tim, $pengumpulan);
+    $this->actingAs($peserta)->get('/peserta/tim')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('tim.data.0.tahapan.0.upload_url', null)
+            ->where('tim.data.0.tahapan.0.download_url', $downloadUrl));
+
+    $this->get($downloadUrl)
+        ->assertOk()
+        ->assertDownload("proposal-{$tim->kode_tim}-tahap-1.pdf");
 });
 
 it('peserta dapat mengunggah PPTX setelah lolos tahap sebelumnya', function () {
@@ -114,10 +140,9 @@ it('peserta dapat mengunggah PPTX setelah lolos tahap sebelumnya', function () {
         ])
         ->assertSessionHasNoErrors();
 
-    $submission = Pengumpulan::query()
-        ->where('tim_id', $tim->id)
+    $submission = $tim->pengumpulan()
         ->where('tahap_lomba_id', $tahapDua->id)
-        ->firstOrFail();
+        ->sole();
 
     Storage::disk('local')->assertExists($submission->file_submission);
 });
@@ -131,20 +156,35 @@ it('menolak format file yang tidak sesuai dengan tahap', function () {
         ])
         ->assertSessionHasErrors('file_submission');
 
-    expect(Pengumpulan::query()->where('tim_id', $tim->id)->exists())->toBeFalse()
+    expect($tim->pengumpulan()->exists())->toBeFalse()
         ->and(Storage::disk('local')->allFiles())->toBeEmpty();
 });
 
-it('menolak file yang melebihi batas ukuran 10 MB', function () {
+it('menolak PDF yang hanya memiliki ekstensi PDF tetapi isi bukan PDF', function () {
     [$peserta, $tim, $tahap] = proposalPesertaFixture();
 
     $this->actingAs($peserta)
         ->post(proposalUploadUrl($tim, $tahap), [
-            'file_submission' => proposalPesertaFile('pdf', 10241),
+            'file_submission' => $this->uploadNyata('proposal.pdf', 'Isi teks biasa.'),
+        ])
+        ->assertSessionHasErrors([
+            'file_submission' => 'Berkas harus berformat PDF.',
+        ]);
+
+    expect($tim->pengumpulan()->exists())->toBeFalse()
+        ->and(Storage::disk('local')->allFiles())->toBeEmpty();
+});
+
+it('menolak file yang melebihi batas ukuran 2 MB', function () {
+    [$peserta, $tim, $tahap] = proposalPesertaFixture();
+
+    $this->actingAs($peserta)
+        ->post(proposalUploadUrl($tim, $tahap), [
+            'file_submission' => proposalPdfFile(2049),
         ])
         ->assertSessionHasErrors('file_submission');
 
-    expect(Pengumpulan::query()->where('tim_id', $tim->id)->exists())->toBeFalse()
+    expect($tim->pengumpulan()->exists())->toBeFalse()
         ->and(Storage::disk('local')->allFiles())->toBeEmpty();
 });
 
@@ -154,12 +194,14 @@ it('menolak upload dari tim yang belum disetujui', function () {
 
     $this->actingAs($peserta)
         ->post(proposalUploadUrl($tim, $tahap), [
-            'file_submission' => proposalPesertaFile('pdf'),
+            'file_submission' => proposalPdfFile(),
         ])
-        ->assertSessionHasErrors('file_submission');
+        ->assertSessionHasErrors([
+            'file_submission' => 'Berkas pendaftaran tim harus disetujui terlebih dahulu.',
+        ]);
 
-    expect(Pengumpulan::query()->where('tim_id', $tim->id)->exists())->toBeFalse();
-    expect(Storage::disk('local')->allFiles())->toBeEmpty();
+    expect($tim->pengumpulan()->exists())->toBeFalse()
+        ->and(Storage::disk('local')->allFiles())->toBeEmpty();
 });
 
 it('menolak upload oleh peserta yang bukan pemilik tim', function () {
@@ -167,47 +209,47 @@ it('menolak upload oleh peserta yang bukan pemilik tim', function () {
 
     $this->actingAs(User::factory()->create())
         ->post(proposalUploadUrl($tim, $tahap), [
-            'file_submission' => proposalPesertaFile('pdf'),
+            'file_submission' => proposalPdfFile(),
         ])
-        ->assertForbidden();
+        ->assertNotFound();
 
-    expect(Pengumpulan::query()->where('tim_id', $tim->id)->exists())->toBeFalse();
-    expect(Storage::disk('local')->allFiles())->toBeEmpty();
+    expect($tim->pengumpulan()->exists())->toBeFalse()
+        ->and(Storage::disk('local')->allFiles())->toBeEmpty();
 });
 
-it('menolak upload sebelum periode dimulai dan setelah tenggat', function () {
+it('menolak upload sebelum periode dibuka dan setelah tenggat', function () {
     foreach ([
         ['batas_mulai' => now()->addHour(), 'batas_akhir' => now()->addHours(2)],
-        ['batas_mulai' => now()->subHours(2), 'batas_akhir' => now()->subHour()],
+        ['batas_mulai' => now()->subHours(2), 'batas_akhir' => now()->subMinute()],
     ] as $periode) {
         [$peserta, $tim, $tahap] = proposalPesertaFixture('pdf', $periode);
 
         $this->actingAs($peserta)
             ->post(proposalUploadUrl($tim, $tahap), [
-                'file_submission' => proposalPesertaFile('pdf'),
+                'file_submission' => proposalPdfFile(),
             ])
             ->assertSessionHasErrors('file_submission');
 
-        expect(Pengumpulan::query()->where('tim_id', $tim->id)->exists())->toBeFalse();
+        expect($tim->pengumpulan()->exists())->toBeFalse();
     }
 
     expect(Storage::disk('local')->allFiles())->toBeEmpty();
 });
 
-it('mengganti proposal sebelum tenggat dan menghapus file lama setelah berhasil', function () {
+it('mengganti proposal privat sebelum tenggat dan menghapus file lama setelah berhasil', function () {
     [$peserta, $tim, $tahap] = proposalPesertaFixture();
     $lama = pengumpulanProposalUntuk($tim, $tahap, 'pengumpulan/lama.pdf');
     Storage::disk('local')->put($lama->file_submission, 'proposal lama');
 
     $this->actingAs($peserta)
         ->post(proposalUploadUrl($tim, $tahap), [
-            'file_submission' => proposalPesertaFile('pdf'),
+            'file_submission' => proposalPdfFile(),
         ])
         ->assertSessionHas('success');
 
     $lama->refresh();
 
-    expect(Pengumpulan::query()->where('tim_id', $tim->id)->count())->toBe(1)
+    expect($tim->pengumpulan()->count())->toBe(1)
         ->and($lama->file_submission)->not->toBe('pengumpulan/lama.pdf');
     Storage::disk('local')->assertMissing('pengumpulan/lama.pdf');
     Storage::disk('local')->assertExists($lama->file_submission);
@@ -220,7 +262,7 @@ it('menghapus file lama dari disk public saat mengganti proposal legacy', functi
 
     $this->actingAs($peserta)
         ->post(proposalUploadUrl($tim, $tahap), [
-            'file_submission' => proposalPesertaFile('pdf'),
+            'file_submission' => proposalPdfFile(),
         ])
         ->assertSessionHas('success');
 
@@ -232,13 +274,13 @@ it('menghapus file lama dari disk public saat mengganti proposal legacy', functi
     Storage::disk('public')->assertMissing($lama->file_submission);
 });
 
-it('tetap mengganti proposal jika file lama tidak ditemukan', function () {
+it('tetap mengganti proposal dengan aman jika file lama tidak ditemukan', function () {
     [$peserta, $tim, $tahap] = proposalPesertaFixture();
     $lama = pengumpulanProposalUntuk($tim, $tahap, 'missing/proposal-lama.pdf');
 
     $this->actingAs($peserta)
         ->post(proposalUploadUrl($tim, $tahap), [
-            'file_submission' => proposalPesertaFile('pdf'),
+            'file_submission' => proposalPdfFile(),
         ])
         ->assertSessionHas('success');
 
@@ -266,7 +308,7 @@ it('mempertahankan referensi file baru jika penghapusan file lama gagal', functi
 
     $this->actingAs($peserta)
         ->post(proposalUploadUrl($tim, $tahap), [
-            'file_submission' => proposalPesertaFile('pdf'),
+            'file_submission' => proposalPdfFile(),
         ])
         ->assertSessionHas('success');
 
@@ -286,7 +328,7 @@ it('tidak menghapus file lama jika transaksi penggantian gagal', function () {
 
     expect(fn () => $this->actingAs($peserta)
         ->post(proposalUploadUrl($tim, $tahap), [
-            'file_submission' => proposalPesertaFile('pdf'),
+            'file_submission' => proposalPdfFile(),
         ]))
         ->toThrow(QueryException::class);
 
@@ -308,13 +350,14 @@ it('tidak menghapus file lama jika penyimpanan file baru gagal', function () {
 
     Storage::shouldReceive('disk')->with('local')->andReturn($localDiskMock);
     Storage::shouldReceive('disk')->with('public')->andReturn($publicDisk);
-    $this->withoutExceptionHandling();
 
-    expect(fn () => $this->actingAs($peserta)
+    $this->actingAs($peserta)
         ->post(proposalUploadUrl($tim, $tahap), [
-            'file_submission' => proposalPesertaFile('pdf'),
-        ]))
-        ->toThrow(RuntimeException::class);
+            'file_submission' => proposalPdfFile(),
+        ])
+        ->assertSessionHasErrors([
+            'file_submission' => 'Berkas gagal disimpan. Coba unggah lagi.',
+        ]);
 
     expect($lama->fresh()->file_submission)->toBe('legacy/gagal-simpan.pdf')
         ->and($publicDisk->exists('legacy/gagal-simpan.pdf'))->toBeTrue();
@@ -329,17 +372,19 @@ it('menolak penggantian proposal setelah tenggat dan mempertahankan file lama', 
 
     $this->actingAs($peserta)
         ->post(proposalUploadUrl($tim, $tahap), [
-            'file_submission' => proposalPesertaFile('pdf'),
+            'file_submission' => proposalPdfFile(),
         ])
-        ->assertSessionHasErrors('file_submission');
+        ->assertSessionHasErrors([
+            'file_submission' => 'Batas pengumpulan sudah lewat.',
+        ]);
 
     expect($lama->fresh()->file_submission)->toBe('pengumpulan/lama.pdf')
-        ->and(Pengumpulan::query()->where('tim_id', $tim->id)->count())->toBe(1);
+        ->and($tim->pengumpulan()->count())->toBe(1);
     Storage::disk('local')->assertExists('pengumpulan/lama.pdf');
     expect(Storage::disk('local')->allFiles())->toBe(['pengumpulan/lama.pdf']);
 });
 
-it('menolak penggantian jika proposal sudah memiliki data penilaian atau kelulusan', function () {
+it('menolak penggantian setelah proposal dinilai atau status kelulusan ditetapkan', function () {
     foreach ([
         ['skor' => 85],
         ['dinilai_at' => now()],
@@ -352,32 +397,53 @@ it('menolak penggantian jika proposal sudah memiliki data penilaian atau kelulus
 
         $this->actingAs($peserta)
             ->post(proposalUploadUrl($tim, $tahap), [
-                'file_submission' => proposalPesertaFile('pdf'),
+                'file_submission' => proposalPdfFile(),
             ])
             ->assertSessionHasErrors('file_submission');
 
         expect($lama->fresh()->file_submission)->toBe($pathLama)
-            ->and(Pengumpulan::query()->where('tim_id', $tim->id)->count())->toBe(1);
+            ->and($tim->pengumpulan()->count())->toBe(1);
         Storage::disk('local')->assertExists($pathLama);
     }
 
     expect(Storage::disk('local')->allFiles())->toHaveCount(3);
 });
 
-it('peserta dapat mengunduh proposal milik timnya dari disk privat', function () {
+it('menutup pengumpulan tahap setelah hasilnya dipublikasikan', function () {
     [$peserta, $tim, $tahap] = proposalPesertaFixture();
-    $pengumpulan = pengumpulanProposalUntuk($tim, $tahap, 'pengumpulan/proposal.pdf');
-    Storage::disk('local')->put($pengumpulan->file_submission, 'isi proposal');
+    $lama = pengumpulanProposalUntuk($tim, $tahap, 'pengumpulan/sebelum-publikasi.pdf');
+    Storage::disk('local')->put($lama->file_submission, 'proposal lama');
+    Pengumuman::factory()->create([
+        'tahap_lomba_id' => $tahap->id,
+        'dipublikasikan_at' => now(),
+    ]);
+
+    $this->actingAs($peserta)
+        ->post(proposalUploadUrl($tim, $tahap), [
+            'file_submission' => proposalPdfFile(),
+        ])
+        ->assertSessionHasErrors([
+            'file_submission' => 'Pengumpulan ditutup karena hasil tahap ini sudah diumumkan.',
+        ]);
+
+    expect($lama->fresh()->file_submission)->toBe('pengumpulan/sebelum-publikasi.pdf');
+    Storage::disk('local')->assertExists('pengumpulan/sebelum-publikasi.pdf');
+});
+
+it('peserta dapat mengunduh proposal legacy milik timnya dari disk public', function () {
+    [$peserta, $tim, $tahap] = proposalPesertaFixture();
+    $pengumpulan = pengumpulanProposalUntuk($tim, $tahap, 'legacy/proposal.pdf');
+    Storage::disk('public')->put($pengumpulan->file_submission, 'isi proposal legacy');
 
     $response = $this->actingAs($peserta)
         ->get(proposalDownloadUrl($tim, $pengumpulan))
         ->assertOk()
         ->assertDownload("proposal-{$tim->kode_tim}-tahap-1.pdf");
 
-    expect($response->streamedContent())->toBe('isi proposal');
+    expect($response->streamedContent())->toBe('isi proposal legacy');
 });
 
-it('menolak peserta mengunduh proposal tim lain atau memasangkan id tim dan pengumpulan yang berbeda', function () {
+it('menolak peserta mengunduh proposal milik tim lain atau memasangkan id tim yang berbeda', function () {
     [$pesertaA, $timA, $tahapA] = proposalPesertaFixture();
     [, $timB, $tahapB] = proposalPesertaFixture();
     $submissionB = pengumpulanProposalUntuk($timB, $tahapB, 'pengumpulan/tim-b.pdf');
@@ -389,7 +455,7 @@ it('menolak peserta mengunduh proposal tim lain atau memasangkan id tim dan peng
 
     $this->actingAs($pesertaA)
         ->get(proposalDownloadUrl($timB, $submissionB))
-        ->assertForbidden();
+        ->assertNotFound();
 });
 
 it('menolak tahap berikutnya jika tahap sebelumnya belum dinyatakan lolos', function () {
@@ -411,10 +477,11 @@ it('menolak tahap berikutnya jika tahap sebelumnya belum dinyatakan lolos', func
             ->post(proposalUploadUrl($tim, $tahapDua), [
                 'file_submission' => proposalPesertaFile('pptx'),
             ])
-            ->assertSessionHasErrors('file_submission');
+            ->assertSessionHasErrors([
+                'file_submission' => 'Tim harus lolos tahap sebelumnya untuk mengumpulkan berkas.',
+            ]);
 
-        expect(Pengumpulan::query()
-            ->where('tim_id', $tim->id)
+        expect($tim->pengumpulan()
             ->where('tahap_lomba_id', $tahapDua->id)
             ->exists())->toBeFalse();
     }
@@ -426,7 +493,7 @@ it('mengabaikan field penilaian yang dikirim peserta saat upload', function () {
 
     $this->actingAs($peserta)
         ->post(proposalUploadUrl($tim, $tahap), [
-            'file_submission' => proposalPesertaFile('pdf'),
+            'file_submission' => proposalPdfFile(),
             'skor' => 100,
             'catatan_penilaian' => 'nilai palsu',
             'penilai_id' => $panitia->id,
@@ -436,7 +503,7 @@ it('mengabaikan field penilaian yang dikirim peserta saat upload', function () {
         ])
         ->assertSessionHas('success');
 
-    $submission = Pengumpulan::query()->where('tim_id', $tim->id)->firstOrFail();
+    $submission = $tim->pengumpulan()->sole();
 
     expect($submission->skor)->toBeNull()
         ->and($submission->catatan_penilaian)->toBeNull()
@@ -453,9 +520,11 @@ it('menghasilkan 404 untuk tahap dari event lain', function () {
 
     $this->actingAs($peserta)
         ->post(proposalUploadUrl($tim, $tahapLain), [
-            'file_submission' => proposalPesertaFile('pdf'),
+            'file_submission' => proposalPdfFile(),
         ])
         ->assertNotFound();
+
+    expect($tim->pengumpulan()->exists())->toBeFalse();
 });
 
 it('menghasilkan 404 jika file proposal milik sendiri tidak ditemukan', function () {
@@ -467,19 +536,19 @@ it('menghasilkan 404 jika file proposal milik sendiri tidak ditemukan', function
         ->assertNotFound();
 });
 
-it('melindungi endpoint pengumpulan dari guest dan panitia', function () {
+it('menolak akses guest dan panitia pada endpoint pengumpulan peserta', function () {
     [$peserta, $tim, $tahap] = proposalPesertaFixture();
     $pengumpulan = pengumpulanProposalUntuk($tim, $tahap, 'pengumpulan/proposal.pdf');
 
     $this->post(proposalUploadUrl($tim, $tahap), [
-        'file_submission' => proposalPesertaFile('pdf'),
+        'file_submission' => proposalPdfFile(),
     ])->assertRedirect('/');
     $this->get(proposalDownloadUrl($tim, $pengumpulan))->assertRedirect('/');
 
     $panitia = User::factory()->panitia()->create();
     $this->actingAs($panitia)
         ->post(proposalUploadUrl($tim, $tahap), [
-            'file_submission' => proposalPesertaFile('pdf'),
+            'file_submission' => proposalPdfFile(),
         ])
         ->assertForbidden();
     $this->get(proposalDownloadUrl($tim, $pengumpulan))->assertForbidden();

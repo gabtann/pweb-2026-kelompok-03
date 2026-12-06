@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Pengumpulan;
 use App\Models\Pengumuman;
+use App\Models\TahapLomba;
 use App\Models\User;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +23,8 @@ class PengumumanService
         }
 
         DB::transaction(function () use ($pengumuman) {
+            // Pengumpulan dan publikasi memakai kunci tahap yang sama.
+            $tahap = TahapLomba::whereKey($pengumuman->tahap_lomba_id)->lockForUpdate()->firstOrFail();
             // Kunci baris supaya publish ganda bersamaan tidak lolos dua kali.
             $locked = Pengumuman::whereKey($pengumuman->id)->lockForUpdate()->firstOrFail();
 
@@ -32,8 +35,6 @@ class PengumumanService
             if (blank($locked->link_penilaian) || blank($locked->link_sertifikat)) {
                 throw new DomainException('Link penilaian dan link sertifikat harus diisi sebelum dipublikasikan.');
             }
-
-            $tahap = $locked->tahapLomba;
 
             if ($tahap->pengumpulan()->whereNull('skor')->exists()) {
                 throw new DomainException('Masih ada pengumpulan yang belum dinilai.');

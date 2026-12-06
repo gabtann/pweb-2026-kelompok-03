@@ -5,7 +5,9 @@ namespace App\Http\Requests\Peserta;
 use App\Models\Event;
 use App\Models\Tim;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreTimRequest extends FormRequest
 {
@@ -90,6 +92,37 @@ class StoreTimRequest extends FormRequest
     protected function berkasWajib(): bool
     {
         return true;
+    }
+
+    /**
+     * Berkas non-PDF harus benar-benar gambar yang bisa didekode dan tidak
+     * melebihi 6000x6000. PDF dilewati karena getimagesize() tidak berlaku.
+     *
+     * @return array<int, callable>
+     */
+    public function after(): array
+    {
+        return [function (Validator $validator) {
+            foreach (['file_ktm', 'file_pakta', 'file_bukti_bayar'] as $field) {
+                // Jangan menambah error duplikat bila validasi dasar field sudah gagal.
+                if ($validator->errors()->has($field)) {
+                    continue;
+                }
+
+                $file = $this->file($field);
+
+                if (! $file instanceof UploadedFile || $file->guessExtension() === 'pdf') {
+                    continue;
+                }
+
+                $ukuran = @getimagesize($file->getRealPath());
+
+                if ($ukuran === false || $ukuran[0] > 6000 || $ukuran[1] > 6000) {
+                    $label = $this->attributes()[$field] ?? $field;
+                    $validator->errors()->add($field, $label.' harus berupa gambar yang valid dan tidak melebihi 6000x6000 piksel.');
+                }
+            }
+        }];
     }
 
     /** @return array<string, string> */

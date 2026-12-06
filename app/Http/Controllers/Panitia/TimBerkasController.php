@@ -41,7 +41,7 @@ class TimBerkasController extends Controller
 
         $nama = 'submission-'.$tim->kode_tim.'-'.basename($path);
 
-        return $disk->download($path, $nama);
+        return $disk->download($path, $nama, ['Content-Type' => 'application/octet-stream']);
     }
 
     private function kolomBerkas(string $jenis): ?string

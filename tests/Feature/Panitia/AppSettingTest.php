@@ -119,6 +119,29 @@ it('validasi pengaturan berjalan untuk field wajib, email, dan logo', function (
     expect(AppSetting::count())->toBe(0);
 });
 
+it('menolak logo yang dimensinya melebihi 2000 piksel', function () {
+    $this->actingAs(adminPengaturan())
+        ->from('/panitia/pengaturan')
+        ->put('/panitia/pengaturan', dataPengaturanValid([
+            'logo' => $this->uploadNyata('logo.png', $this->pngNyata(2001, 1)),
+        ]))
+        ->assertRedirect('/panitia/pengaturan')
+        ->assertSessionHasErrors('logo');
+
+    expect(AppSetting::count())->toBe(0);
+});
+
+it('menerima logo yang valid dan tidak terlalu besar', function () {
+    $this->actingAs(adminPengaturan())
+        ->put('/panitia/pengaturan', dataPengaturanValid([
+            'logo' => $this->uploadNyata('logo.png', $this->pngNyata(200, 200)),
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $settings = AppSetting::query()->firstOrFail();
+    Storage::disk('public')->assertExists($settings->logo_path);
+});
+
 it('upload logo berhasil, path disimpan, dan logo_url tersedia', function () {
     $logo = UploadedFile::fake()->image('logo.png', 200, 200);
 

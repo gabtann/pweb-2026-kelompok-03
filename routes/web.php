@@ -11,7 +11,7 @@ use App\Http\Controllers\Panitia\TahapLombaController;
 use App\Http\Controllers\Panitia\TimBerkasController;
 use App\Http\Controllers\Panitia\TimController;
 use App\Http\Controllers\Peserta\EventController as PesertaEventController;
-use App\Http\Controllers\Peserta\PengumpulanController as PesertaPengumpulanController;
+use App\Http\Controllers\Peserta\PengumpulanController;
 use App\Http\Controllers\Peserta\PengumumanController as PesertaPengumumanController;
 use App\Http\Controllers\Peserta\TimController as PesertaTimController;
 use App\Models\Event;
@@ -128,16 +128,10 @@ Route::prefix('peserta')->name('peserta.')->middleware(['auth', 'role:peserta'])
 
     Route::resource('tim', PesertaTimController::class)
         ->only(['index', 'edit', 'update', 'destroy']);
-
-    Route::post(
-        '/tim/{tim}/tahap/{tahapLomba}/pengumpulan',
-        [PesertaPengumpulanController::class, 'store']
-    )->name('pengumpulan.store');
-
-    Route::get(
-        '/tim/{tim}/pengumpulan/{pengumpulan}/file',
-        [PesertaPengumpulanController::class, 'download']
-    )->name('pengumpulan.download');
+    Route::post('/tim/{tim}/tahap/{tahap}/pengumpulan', [PengumpulanController::class, 'store'])
+        ->name('tim.pengumpulan.store');
+    Route::get('/tim/{tim}/pengumpulan/{pengumpulan}/file', [PengumpulanController::class, 'download'])
+        ->name('tim.pengumpulan.file');
 
     Route::get('/pengumuman', [PesertaPengumumanController::class, 'index'])
         ->name('pengumuman.index');

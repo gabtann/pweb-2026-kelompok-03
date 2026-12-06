@@ -1,7 +1,9 @@
 <script setup>
 import { ref, onMounted } from 'vue';
+import { usePage } from '@inertiajs/vue3';
 import iterateLogo from '@/assets/landing/iterate-logo.png';
 
+const page = usePage();
 const isMounted = ref(false);
 
 onMounted(() => {
@@ -91,13 +93,13 @@ const scrollToSection = (href, event) => {
 
         <!-- Daftar Sekarang (Magenta Gradient Solid) -->
         <a
-          href="/register"
+          :href="page.props.auth?.user ? '/dashboard' : '/register'"
           class="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-xl font-display font-bold text-sm text-white bg-gradient-to-r from-[#D92662] via-[#E63956] to-[#FA5575] hover:brightness-110 shadow-lg shadow-pink-600/40 hover:shadow-pink-500/60 transition-all active:scale-95 ring-1 ring-white/25"
         >
           <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
           </svg>
-          Daftar Sekarang
+          {{ page.props.auth?.user ? 'Buka Dashboard' : 'Daftar Sekarang' }}
         </a>
       </div>
     </div>

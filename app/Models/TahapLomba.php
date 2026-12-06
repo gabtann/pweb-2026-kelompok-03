@@ -13,6 +13,8 @@ class TahapLomba extends Model
 {
     use HasFactory;
 
+    public const MAKS_KB_BERKAS = 2048;
+
     protected $table = 'tahap_lomba';
 
     protected $fillable = [
@@ -48,6 +50,29 @@ class TahapLomba extends Model
     public function pengumuman(): HasOne
     {
         return $this->hasOne(Pengumuman::class, 'tahap_lomba_id', 'id');
+    }
+
+    public function pesanPengumpulan(Tim $tim): ?string
+    {
+        if ($this->pengumuman?->isDipublikasikan()) {
+            return 'Pengumpulan ditutup karena hasil tahap ini sudah diumumkan.';
+        }
+
+        if (now()->lt($this->batas_mulai)) {
+            return 'Pengumpulan belum dibuka.';
+        }
+
+        if (now()->gt($this->batas_akhir)) {
+            return 'Batas pengumpulan sudah lewat.';
+        }
+
+        if (! $tim->bolehMengumpulkan($this)) {
+            return $tim->isDisetujui()
+                ? 'Tim harus lolos tahap sebelumnya untuk mengumpulkan berkas.'
+                : 'Berkas pendaftaran tim harus disetujui terlebih dahulu.';
+        }
+
+        return null;
     }
 
     /**

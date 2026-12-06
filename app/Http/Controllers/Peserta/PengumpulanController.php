@@ -19,51 +19,10 @@ use Throwable;
 
 class PengumpulanController extends Controller
 {
-    public function store(
-        Request $request,
-        Tim $tim,
-        TahapLomba $tahapLomba
-    ): RedirectResponse {
-        // Pastikan tim milik peserta yang sedang login.
-        abort_unless(
-            (int) $tim->ketua_id === (int) $request->user()->id,
-            403
-        );
-
-        // Pastikan tahap berasal dari event tim.
-        abort_unless(
-            (int) $tim->event_id === (int) $tahapLomba->event_id,
-            404
-        );
-
-        // Pastikan tim memenuhi persyaratan tahap.
-        if (! $tim->bolehMengumpulkan($tahapLomba)) {
-            throw ValidationException::withMessages([
-                'file_submission' => 'Tim belum memenuhi persyaratan untuk mengikuti tahap ini.',
-            ]);
-        }
-
-        // Periksa periode pengumpulan.
-        $sekarang = now();
-
-        if (
-            $sekarang->lt($tahapLomba->batas_mulai)
-            || $sekarang->gt($tahapLomba->batas_akhir)
-        ) {
-            throw ValidationException::withMessages([
-                'file_submission' => 'Pengumpulan hanya dapat dilakukan selama periode tahap berlangsung.',
-            ]);
-        }
-
-        // Validasi format dan ukuran file.
-        $request->validate([
-            'file_submission' => [
-                'required',
-                'file',
-                'mimes:' . $tahapLomba->jenis_berkas,
-                'max:10240',
-            ],
-        ]);
+    public function store(Request $request, Tim $tim, TahapLomba $tahap): RedirectResponse
+    {
+        abort_unless((int) $tim->ketua_id === (int) $request->user()->id, 404);
+        abort_unless((int) $tim->event_id === (int) $tahap->event_id, 404);
 
         $disk = BerkasPendaftaran::DISK;
         $fileBaru = null;
@@ -72,28 +31,56 @@ class PengumpulanController extends Controller
 
         try {
             DB::transaction(function () use (
-                $tim,
-                $tahapLomba,
                 $request,
+                $tim,
+                $tahap,
                 $disk,
                 &$fileBaru,
                 &$fileLama,
                 &$diskLama
             ) {
-                // Kunci record tim untuk mencegah perubahan bersamaan.
-                Tim::query()
+                $tahap = TahapLomba::query()
+                    ->whereKey($tahap->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+                $tim = Tim::query()
                     ->whereKey($tim->id)
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                // Cari pengumpulan sebelumnya.
+                abort_unless((int) $tim->ketua_id === (int) $request->user()->id, 404);
+                abort_unless((int) $tim->event_id === (int) $tahap->event_id, 404);
+                abort_unless($tim->event()->exists(), 404);
+
+                if ($pesan = $tahap->pesanPengumpulan($tim)) {
+                    throw ValidationException::withMessages([
+                        'file_submission' => $pesan,
+                    ]);
+                }
+
+                $format = strtoupper($tahap->jenis_berkas);
+                $request->validate([
+                    'file_submission' => [
+                        'required',
+                        'file',
+                        'mimes:'.$tahap->jenis_berkas,
+                        'extensions:'.$tahap->jenis_berkas,
+                        'max:'.TahapLomba::MAKS_KB_BERKAS,
+                    ],
+                ], [
+                    'file_submission.required' => 'Pilih berkas yang akan diunggah.',
+                    'file_submission.mimes' => "Berkas harus berformat {$format}.",
+                    'file_submission.extensions' => "Berkas harus berformat {$format}.",
+                    'file_submission.max' => 'Ukuran berkas maksimal 2 MB.',
+                    'file_submission.uploaded' => 'Berkas gagal diunggah. Pastikan ukurannya maksimal 2 MB.',
+                ]);
+
                 $pengumpulan = Pengumpulan::query()
                     ->where('tim_id', $tim->id)
-                    ->where('tahap_lomba_id', $tahapLomba->id)
+                    ->where('tahap_lomba_id', $tahap->id)
                     ->lockForUpdate()
                     ->first();
 
-                // Proposal yang sudah dinilai tidak boleh diganti.
                 if (
                     $pengumpulan !== null
                     && (
@@ -110,16 +97,15 @@ class PengumpulanController extends Controller
                 $fileLama = $pengumpulan?->file_submission;
                 $diskLama = BerkasPendaftaran::locate($fileLama);
 
-                // Simpan file baru ke private storage.
                 $fileBaru = $request->file('file_submission')->store(
                     "pengumpulan/{$tim->event_id}/{$tim->id}",
                     $disk
                 );
 
                 if (! is_string($fileBaru) || trim($fileBaru) === '') {
-                    throw new \RuntimeException(
-                        'Gagal menyimpan file proposal.'
-                    );
+                    throw ValidationException::withMessages([
+                        'file_submission' => 'Berkas gagal disimpan. Coba unggah lagi.',
+                    ]);
                 }
 
                 if ($pengumpulan !== null) {
@@ -128,14 +114,13 @@ class PengumpulanController extends Controller
                     $pengumpulan->save();
                 } else {
                     $tim->pengumpulan()->create([
-                        'tahap_lomba_id' => $tahapLomba->id,
+                        'tahap_lomba_id' => $tahap->id,
                         'file_submission' => $fileBaru,
                         'submitted_at' => now(),
                     ]);
                 }
             });
         } catch (Throwable $exception) {
-            // Hapus file baru jika transaksi gagal.
             if (is_string($fileBaru) && trim($fileBaru) !== '') {
                 try {
                     if (! Storage::disk($disk)->delete($fileBaru)) {
@@ -154,7 +139,6 @@ class PengumpulanController extends Controller
             throw $exception;
         }
 
-        // Hapus file lama setelah transaksi berhasil.
         if (
             is_string($fileLama)
             && trim($fileLama) !== ''
@@ -175,38 +159,24 @@ class PengumpulanController extends Controller
             }
         }
 
-        return back()->with(
-            'success',
-            'Proposal berhasil dikumpulkan.'
-        );
+        return back()->with('success', 'Berkas tahap lomba berhasil dikumpulkan.');
     }
 
-    public function download(
-        Request $request,
-        Tim $tim,
-        Pengumpulan $pengumpulan
-    ): StreamedResponse {
-        // Pastikan tim milik peserta yang login.
-        abort_unless(
-            (int) $tim->ketua_id === (int) $request->user()->id,
-            403
-        );
-
-        // Pastikan pengumpulan memang milik tim tersebut.
-        abort_unless(
-            (int) $pengumpulan->tim_id === (int) $tim->id,
-            404
-        );
+    public function download(Request $request, Tim $tim, Pengumpulan $pengumpulan): StreamedResponse
+    {
+        abort_unless((int) $tim->ketua_id === (int) $request->user()->id, 404);
+        abort_unless((int) $pengumpulan->tim_id === (int) $tim->id, 404);
 
         $path = $pengumpulan->file_submission;
-        $disk = BerkasPendaftaran::locate($path);
+        abort_unless(is_string($path) && trim($path) !== '', 404);
 
+        $disk = BerkasPendaftaran::locate($path);
         abort_if($disk === null, 404);
 
-        $namaFile = 'proposal-' . $tim->kode_tim . '-tahap-'
-            . $pengumpulan->tahapLomba->nomor_tahap . '.'
-            . pathinfo($path, PATHINFO_EXTENSION);
+        $nama = 'proposal-'.$tim->kode_tim.'-tahap-'
+            .$pengumpulan->tahapLomba->nomor_tahap.'.'
+            .pathinfo($path, PATHINFO_EXTENSION);
 
-        return $disk->download($path, $namaFile);
+        return $disk->download($path, $nama, ['Content-Type' => 'application/octet-stream']);
     }
 }
