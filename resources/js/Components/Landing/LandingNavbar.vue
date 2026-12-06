@@ -1,5 +1,6 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue';
+import iterateLogo from '@/assets/landing/iterate-logo.png';
 
 const isScrolled = ref(false);
 const isMobileMenuOpen = ref(false);
@@ -97,35 +98,18 @@ const toggleMobileMenu = () => {
           isScrolled ? 'h-14 sm:h-16' : 'h-16 sm:h-20'
         ]"
       >
-        <!-- Brand Logo (Placeholder — nanti tinggal ganti dengan <img src="/images/nama-logo.svg" />) -->
+        <!-- Brand Logo -->
         <a
           href="#home"
           @click="scrollToSection('#home', $event)"
           class="flex items-center gap-2.5 sm:gap-3 group focus:outline-hidden"
         >
-          <div
-            class="rounded-xl bg-gradient-to-tr from-[#5E17EB] to-[#B5179E] p-0.5 shadow-sm group-hover:scale-105 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] flex items-center justify-center shrink-0"
+          <img
+            :src="iterateLogo"
+            alt="Logo Iterate 2026"
+            class="object-contain shrink-0 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
             :class="isScrolled ? 'h-9 w-9 sm:h-10 sm:w-10' : 'h-10 w-10 sm:h-11 sm:w-11'"
-          >
-            <div
-              class="w-full h-full rounded-[10px] flex items-center justify-center transition-colors duration-500"
-              :class="isScrolled ? 'bg-[#1B053A]/80' : 'bg-white'"
-            >
-              <svg
-                class="transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                :class="[
-                  isScrolled ? 'w-5 h-5 text-white' : 'w-6 h-6 text-[#5E17EB]'
-                ]"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L9.5 8.5 3 9.5 8 14.5 6.5 21 12 17.5 17.5 21 16 14.5 21 9.5 14.5 8.5 12 2z" />
-                <circle cx="12" cy="12" r="3" fill="currentColor" fill-opacity="0.2" />
-              </svg>
-            </div>
-          </div>
+          />
           <div class="flex flex-col">
             <span
               class="font-black tracking-tight bg-clip-text text-transparent transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"

@@ -1,6 +1,7 @@
 <script setup>
 import SectionHeader from '@/Components/Landing/SectionHeader.vue';
 import { useScrollReveal } from '@/composables/useScrollReveal.js';
+import iterateLogo from '@/assets/landing/iterate-logo.png';
 
 const { targetRef, isRevealed } = useScrollReveal();
 
@@ -27,36 +28,17 @@ const stats = [
 
     <!-- Main Content: Emblem Left + Text Card Right -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center mb-12">
-      <!-- Left: Decorative Emblem Placeholder (Nanti tinggal ganti dengan <img src="/images/nama-logo.svg" />) -->
+      <!-- Left: Decorative Iterate Emblem -->
       <div class="lg:col-span-5 flex justify-center">
         <div class="relative w-48 h-48 sm:w-64 sm:h-64 flex items-center justify-center animate-float-slow">
           <!-- Radiant Backlight -->
           <div class="absolute inset-0 bg-gradient-to-tr from-pink-600/35 to-purple-600/45 blur-3xl rounded-full"></div>
 
-          <!-- Detailed SVG Emblem Placeholder -->
-          <svg viewBox="0 0 200 200" fill="none" class="relative w-full h-full drop-shadow-[0_10px_25px_rgba(181,23,158,0.45)]">
-            <path d="M100 15 C115 45, 160 50, 180 85 C160 110, 130 110, 100 145 C70 110, 40 110, 20 85 C40 50, 85 45, 100 15 Z" fill="url(#about-emblem-grad)" stroke="#FFFFFF" stroke-opacity="0.25" stroke-width="2"/>
-            <path d="M100 140 C115 160, 140 165, 150 185 C130 195, 110 185, 100 200 C90 185, 70 195, 50 185 C60 165, 85 160, 100 140 Z" fill="url(#about-emblem-grad-2)" opacity="0.9"/>
-
-            <circle cx="100" cy="88" r="34" fill="#17042E" stroke="#E63956" stroke-width="3.5" />
-
-            <path d="M85 82 A 16 16 0 0 1 115 82" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
-            <polygon points="113,76 119,82 113,88" fill="#FFFFFF"/>
-            <path d="M115 94 A 16 16 0 0 1 85 94" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
-            <polygon points="87,100 81,94 87,88" fill="#FFFFFF"/>
-
-            <defs>
-              <linearGradient id="about-emblem-grad" x1="20" y1="15" x2="180" y2="145" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#E63956"/>
-                <stop offset="0.4" stop-color="#B5179E"/>
-                <stop offset="1" stop-color="#5E17EB"/>
-              </linearGradient>
-              <linearGradient id="about-emblem-grad-2" x1="50" y1="140" x2="150" y2="200" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#B5179E"/>
-                <stop offset="1" stop-color="#5E17EB"/>
-              </linearGradient>
-            </defs>
-          </svg>
+          <img
+            :src="iterateLogo"
+            alt="Logo Iterate 2026"
+            class="relative w-full h-full object-contain drop-shadow-[0_10px_28px_rgba(181,23,158,0.45)]"
+          />
         </div>
       </div>
 
