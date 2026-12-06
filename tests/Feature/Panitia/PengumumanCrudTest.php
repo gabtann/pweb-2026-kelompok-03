@@ -322,3 +322,81 @@ it('panitia mendapat 403 dan guest di-redirect dari halaman pengumuman peserta',
 
     $this->actingAs(adminPengumuman())->get('/peserta/pengumuman')->assertForbidden();
 });
+// ---------- Urutan pengumuman ----------
+
+it('mengurutkan pengumuman panitia: event terbaru, lalu tahap terbesar, lalu dipublikasikan_at dan id', function () {
+    $eventLama = Event::factory()->create(['waktu_mulai' => now()->subDays(10)]);
+    $eventBaru = Event::factory()->create(['waktu_mulai' => now()->addDays(10)]);
+
+    $tahapLama1 = TahapLomba::factory()->pdf()->create(['event_id' => $eventLama->id, 'nomor_tahap' => 1]);
+    $tahapBaru1 = TahapLomba::factory()->pdf()->create(['event_id' => $eventBaru->id, 'nomor_tahap' => 1]);
+    $tahapBaru2 = TahapLomba::factory()->pptx()->create(['event_id' => $eventBaru->id, 'nomor_tahap' => 2]);
+
+    $pLama1 = Pengumuman::factory()->lengkap()->create([
+        'tahap_lomba_id' => $tahapLama1->id,
+        'dipublikasikan_at' => now()->subHour(),
+    ]);
+    $pBaru1 = Pengumuman::factory()->create([
+        'tahap_lomba_id' => $tahapBaru1->id,
+    ]);
+    $pBaru2 = Pengumuman::factory()->lengkap()->create([
+        'tahap_lomba_id' => $tahapBaru2->id,
+        'dipublikasikan_at' => now()->subHours(2),
+    ]);
+
+    $this->actingAs(adminPengumuman())->get('/panitia/pengumuman')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Panitia/Pengumuman/Index')
+            ->has('pengumuman.data', 3)
+            ->where('pengumuman.data.0.id', $pBaru2->id)
+            ->where('pengumuman.data.1.id', $pBaru1->id)
+            ->where('pengumuman.data.2.id', $pLama1->id)
+        );
+});
+
+it('urutan pengumuman panitia konsisten saat dipublikasikan_at sama', function () {
+    $event = Event::factory()->create(['waktu_mulai' => now()->addDay()]);
+    $tahap1 = TahapLomba::factory()->pdf()->create(['event_id' => $event->id, 'nomor_tahap' => 1]);
+    $tahap2 = TahapLomba::factory()->pptx()->create(['event_id' => $event->id, 'nomor_tahap' => 2]);
+    $waktuSama = now()->subHour();
+
+    $p1 = Pengumuman::factory()->lengkap()->create(['tahap_lomba_id' => $tahap1->id, 'dipublikasikan_at' => $waktuSama]);
+    $p2 = Pengumuman::factory()->lengkap()->create(['tahap_lomba_id' => $tahap2->id, 'dipublikasikan_at' => $waktuSama]);
+
+    $this->actingAs(adminPengumuman())->get('/panitia/pengumuman')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Panitia/Pengumuman/Index')
+            ->has('pengumuman.data', 2)
+            ->where('pengumuman.data.0.id', $p2->id)
+            ->where('pengumuman.data.1.id', $p1->id)
+        );
+});
+
+it('mengurutkan pengumuman peserta: event terbaru, lalu tahap terbesar, lalu dipublikasikan_at dan id', function () {
+    $user = User::factory()->create();
+    $eventLama = Event::factory()->create(['waktu_mulai' => now()->subDays(10)]);
+    $eventBaru = Event::factory()->create(['waktu_mulai' => now()->addDays(10)]);
+
+    $tahapLama1 = TahapLomba::factory()->pdf()->create(['event_id' => $eventLama->id, 'nomor_tahap' => 1]);
+    $tahapBaru1 = TahapLomba::factory()->pdf()->create(['event_id' => $eventBaru->id, 'nomor_tahap' => 1]);
+    $tahapBaru2 = TahapLomba::factory()->pptx()->create(['event_id' => $eventBaru->id, 'nomor_tahap' => 2]);
+
+    Tim::factory()->disetujui()->create(['event_id' => $eventLama->id, 'ketua_id' => $user->id]);
+    Tim::factory()->disetujui()->create(['event_id' => $eventBaru->id, 'ketua_id' => $user->id]);
+
+    $pLama1 = Pengumuman::factory()->lengkap()->create(['tahap_lomba_id' => $tahapLama1->id, 'dipublikasikan_at' => now()->subHour()]);
+    $pBaru1 = Pengumuman::factory()->lengkap()->create(['tahap_lomba_id' => $tahapBaru1->id, 'dipublikasikan_at' => now()->subMinutes(30)]);
+    $pBaru2 = Pengumuman::factory()->lengkap()->create(['tahap_lomba_id' => $tahapBaru2->id, 'dipublikasikan_at' => now()->subHours(2)]);
+
+    $this->actingAs($user)->get('/peserta/pengumuman')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Peserta/Pengumuman/Index')
+            ->has('pengumuman.data', 3)
+            ->where('pengumuman.data.0.id', $pBaru2->id)
+            ->where('pengumuman.data.1.id', $pBaru1->id)
+            ->where('pengumuman.data.2.id', $pLama1->id)
+        );
+});
