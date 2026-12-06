@@ -10,6 +10,14 @@ const props = defineProps({
     type: String,
     default: 'competitions', // Default active: All Competitions
   },
+  brandName: {
+    type: String,
+    default: 'Iterate 2026',
+  },
+  brandLogoUrl: {
+    type: String,
+    default: null,
+  },
 });
 
 const emit = defineEmits(['close', 'navigate']);
@@ -53,13 +61,22 @@ const handleNavClick = (id, href) => {
     >
       <!-- Top Brand Logo (Matching Figma Screenshot) -->
       <div class="h-16 flex items-center justify-between px-6 border-b border-white/10 shrink-0">
-        <a href="/" class="flex items-center gap-3 group">
+        <a href="/" class="flex items-center gap-3 group min-w-0">
           <!-- Emblem / Logo Icon -->
-          <div class="h-9 w-9 rounded-xl bg-white/15 flex items-center justify-center text-white font-extrabold text-base border border-white/20 group-hover:scale-105 transition-transform shadow-2xs">
+          <img
+            v-if="brandLogoUrl"
+            :src="brandLogoUrl"
+            :alt="brandName"
+            class="h-10 w-10 object-contain shrink-0 group-hover:scale-105 transition-transform drop-shadow-sm"
+          />
+          <div
+            v-else
+            class="h-9 w-9 rounded-xl bg-white/15 flex items-center justify-center text-white font-extrabold text-base border border-white/20 group-hover:scale-105 transition-transform shadow-2xs shrink-0"
+          >
             IT
           </div>
-          <span class="text-xl font-extrabold tracking-tight text-white block leading-tight">
-            Iterate 2026
+          <span class="text-xl font-extrabold tracking-tight text-white block leading-tight truncate">
+            {{ brandName }}
           </span>
         </a>
 

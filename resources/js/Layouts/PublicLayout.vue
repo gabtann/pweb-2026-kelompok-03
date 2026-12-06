@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { router, usePage } from '@inertiajs/vue3';
 import PublicSidebar from '../Components/Public/PublicSidebar.vue';
 import PublicNavbar from '../Components/Public/PublicNavbar.vue';
@@ -21,6 +21,7 @@ const props = defineProps({
 const emit = defineEmits(['navigate', 'logout']);
 const isSidebarOpen = ref(false);
 const page = usePage();
+const appSettings = computed(() => page.props?.appSettings ?? {});
 
 function handleNavigate(item) {
   isSidebarOpen.value = false;
@@ -47,6 +48,8 @@ function logout() {
     <PublicSidebar
       :is-open="isSidebarOpen"
       :current-route="currentRoute"
+      :brand-name="appSettings.nama_aplikasi || 'Iterate 2026'"
+      :brand-logo-url="appSettings.logo_url || null"
       @close="isSidebarOpen = false"
       @navigate="handleNavigate"
     />

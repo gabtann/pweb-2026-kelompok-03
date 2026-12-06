@@ -160,7 +160,7 @@ const confirmDelete = () => {
 
       <template #cell(penilaian)="{ row }">
         <div class="space-y-1">
-          <Badge :variant="row.status_penilaian === 'sudah' ? 'success' : 'secondary'" dot>
+          <Badge :variant="row.status_penilaian === 'sudah' ? 'success' : 'gray'" dot>
             {{ row.status_penilaian === 'sudah' ? 'Tersedia' : 'Belum Diisi' }}
           </Badge>
           <a
@@ -177,7 +177,7 @@ const confirmDelete = () => {
 
       <template #cell(sertifikat)="{ row }">
         <div class="space-y-1">
-          <Badge :variant="row.status_sertifikat === 'sudah' ? 'success' : 'secondary'" dot>
+          <Badge :variant="row.status_sertifikat === 'sudah' ? 'success' : 'gray'" dot>
             {{ row.status_sertifikat === 'sudah' ? 'Tersedia' : 'Belum Diisi' }}
           </Badge>
           <a
