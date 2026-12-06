@@ -105,6 +105,8 @@ Route::prefix('panitia')->name('panitia.')->middleware(['auth', 'role:panitia'])
 
     Route::post('pengumuman/{pengumuman}/publikasi', [PengumumanController::class, 'publikasi'])
         ->name('pengumuman.publikasi');
+    Route::put('pengumuman/{pengumuman}/pengumpulan/{pengumpulan}/penilaian', [PengumumanController::class, 'updatePenilaian'])
+        ->name('pengumuman.penilaian.update');
 
     Route::resource('pengumuman', PengumumanController::class)->except(['show']);
 });

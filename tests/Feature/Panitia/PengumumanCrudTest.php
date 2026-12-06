@@ -214,6 +214,7 @@ it('pengumuman yang sudah dipublikasikan tidak bisa diubah atau dihapus', functi
     $pengumuman = Pengumuman::factory()->lengkap()->create([
         'tahap_lomba_id' => tahapUntukPengumuman()->id,
         'link_penilaian' => 'https://example.com/lama',
+        'link_sertifikat' => 'https://example.com/sertifikat-lama',
         'dipublikasikan_at' => now(),
     ]);
     $admin = adminPengumuman();
@@ -230,6 +231,7 @@ it('pengumuman yang sudah dipublikasikan tidak bisa diubah atau dihapus', functi
         ->assertSessionHas('error');
 
     expect($pengumuman->fresh()->link_penilaian)->toBe('https://example.com/lama');
+    expect($pengumuman->fresh()->link_sertifikat)->toBe('https://example.com/sertifikat-lama');
     $this->assertDatabaseHas('pengumuman', ['id' => $pengumuman->id]);
 });
 
