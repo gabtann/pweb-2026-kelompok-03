@@ -1,5 +1,6 @@
 <script setup>
 import { ref, onMounted } from 'vue';
+import iterateLogo from '@/assets/landing/iterate-logo.png';
 
 const isMounted = ref(false);
 
@@ -32,31 +33,20 @@ const scrollToSection = (href, event) => {
       <div class="absolute top-4 left-1/2 -translate-x-1/2 w-[85%] max-w-3xl h-44 bg-gradient-to-b from-fuchsia-500/20 to-transparent blur-3xl rounded-full"></div>
     </div>
 
-    <!-- Centered Logo Emblem Placeholder Behind Hero Text (Nanti tinggal ganti ke <img src="/images/nama-logo.svg" />) -->
+    <!-- Centered Logo Emblem Behind Hero Text -->
     <div
       class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[52%] pointer-events-none select-none z-0 flex items-center justify-center"
       aria-hidden="true"
     >
-      <svg
-        viewBox="0 0 200 200"
-        fill="none"
-        class="w-[320px] sm:w-[410px] md:w-[470px] h-auto opacity-25 drop-shadow-[0_0_40px_rgba(168,85,247,0.4)]"
+      <img
+        :src="iterateLogo"
+        alt=""
+        class="w-[300px] sm:w-[390px] md:w-[450px] h-auto opacity-25 drop-shadow-[0_0_40px_rgba(168,85,247,0.4)] object-contain"
         style="
           -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.5) 60%, rgba(0, 0, 0, 0.05) 100%);
           mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.5) 60%, rgba(0, 0, 0, 0.05) 100%);
         "
-      >
-        <path d="M100 12 C115 42, 160 48, 182 84 C160 110, 130 110, 100 146 C70 110, 40 110, 18 84 C40 48, 85 42, 100 12 Z" fill="url(#hero-bg-emblem-grad)" />
-        <path d="M100 140 C115 160, 140 165, 150 185 C130 195, 110 185, 100 198 C90 185, 70 195, 50 185 C60 165, 85 160, 100 140 Z" fill="url(#hero-bg-emblem-grad)" opacity="0.85" />
-        <circle cx="100" cy="86" r="32" fill="#170332" stroke="#E9D5FF" stroke-opacity="0.6" stroke-width="3" />
-        <defs>
-          <linearGradient id="hero-bg-emblem-grad" x1="18" y1="12" x2="182" y2="198" gradientUnits="userSpaceOnUse">
-            <stop stop-color="#F3E8FF" />
-            <stop offset="0.5" stop-color="#C084FC" />
-            <stop offset="1" stop-color="#7E22CE" />
-          </linearGradient>
-        </defs>
-      </svg>
+      />
     </div>
 
     <div
