@@ -17,7 +17,7 @@ use InvalidArgumentException;
 
 class TimController extends Controller
 {
-    private const DISK = 'public';
+    private const DISK = 'local';
 
     public function index(Request $request): Response
     {
