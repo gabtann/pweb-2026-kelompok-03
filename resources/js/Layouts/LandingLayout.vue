@@ -3,6 +3,10 @@ import { ref, onMounted, onUnmounted } from 'vue';
 import LandingNavbar from '@/Components/Landing/LandingNavbar.vue';
 import LandingFooter from '@/Components/Landing/LandingFooter.vue';
 
+defineProps({
+  guidebooks: { type: Array, default: () => [] },
+});
+
 const stars = [
   { top: '8%', left: '12%', delay: '0s', size: 'w-1 h-1', depth: 1.2 },
   { top: '16%', left: '84%', delay: '1.2s', size: 'w-1.5 h-1.5', depth: 1.6 },
@@ -147,6 +151,6 @@ onUnmounted(() => {
     </main>
 
     <!-- Dark Footer -->
-    <LandingFooter class="relative z-10" />
+    <LandingFooter :guidebooks="guidebooks" class="relative z-10" />
   </div>
 </template>

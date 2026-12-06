@@ -1,8 +1,12 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import AdminLayout from '../../Layouts/AdminLayout.vue';
 import PublicLayout from '../../Layouts/PublicLayout.vue';
 import LandingLayout from '../../Layouts/LandingLayout.vue';
+import TimTableCard from '../../Pages/Panitia/Tim/Partials/TimTableCard.vue';
+import TimDetailContent from '../../Pages/Panitia/Tim/Partials/TimDetailContent.vue';
+import AkunForm from '../../Pages/Panitia/Akun/Partials/AkunForm.vue';
+import PengaturanForm from '../../Pages/Panitia/Pengaturan/Partials/PengaturanForm.vue';
 import HeroSection from '../Landing/HeroSection.vue';
 import AboutSection from '../Landing/AboutSection.vue';
 import CompetitionCarousel from '../Landing/CompetitionCarousel.vue';
@@ -107,6 +111,458 @@ const toggleButtonLoading = () => {
     isLoadingBtn.value = false;
   }, 2500);
 };
+
+// Mock state for Jobdesk 4 (Kelola Akun Preview without database)
+const akunPreviewMode = ref('index'); // 'index' | 'create' | 'edit'
+const akunSearch = ref('');
+const akunRoleFilter = ref('');
+const akunFlash = ref('');
+const akunToDelete = ref(null);
+const mockAccounts = ref([
+  {
+    id: 1,
+    nama_lengkap: 'Admin Iterate',
+    email: 'admin@iterate.test',
+    no_telepon: '081200001111',
+    role: 'panitia',
+    label_role: 'Panitia',
+    dapat_dihapus: false,
+  },
+  {
+    id: 2,
+    nama_lengkap: 'Andi Pratama',
+    email: 'andi.pratama@student.unhas.ac.id',
+    no_telepon: '081234567890',
+    role: 'peserta',
+    label_role: 'Peserta',
+    dapat_dihapus: false, // sudah ketua tim
+  },
+  {
+    id: 3,
+    nama_lengkap: 'Budi Santoso',
+    email: 'budi@example.com',
+    no_telepon: '085399887766',
+    role: 'peserta',
+    label_role: 'Peserta',
+    dapat_dihapus: true, // belum punya tim
+  },
+  {
+    id: 4,
+    nama_lengkap: 'Rani Wijaya',
+    email: 'rani.w@example.com',
+    no_telepon: '082144556677',
+    role: 'peserta',
+    label_role: 'Peserta',
+    dapat_dihapus: true,
+  },
+]);
+
+const akunColumns = [
+  { key: 'nama_lengkap', label: 'Pengguna' },
+  { key: 'email', label: 'Email' },
+  { key: 'no_telepon', label: 'No. Telepon' },
+  { key: 'role', label: 'Role', align: 'center' },
+];
+
+const filteredMockAccounts = computed(() => {
+  const q = akunSearch.value.trim().toLowerCase();
+  return mockAccounts.value.filter((item) => {
+    const matchRole = !akunRoleFilter.value || item.role === akunRoleFilter.value;
+    const matchSearch = !q
+      || item.nama_lengkap.toLowerCase().includes(q)
+      || item.email.toLowerCase().includes(q)
+      || (item.no_telepon || '').includes(q);
+    return matchRole && matchSearch;
+  });
+});
+
+const mockAkunForm = ref({
+  id: null,
+  nama_lengkap: '',
+  email: '',
+  no_telepon: '',
+  password: '',
+  password_confirmation: '',
+  role: 'peserta',
+  label_role: 'Peserta',
+  processing: false,
+  errors: {},
+});
+
+const openCreateAkunPreview = () => {
+  mockAkunForm.value = {
+    id: null,
+    nama_lengkap: '',
+    email: '',
+    no_telepon: '',
+    password: '',
+    password_confirmation: '',
+    role: 'peserta',
+    label_role: 'Peserta',
+    processing: false,
+    errors: {},
+  };
+  akunPreviewMode.value = 'create';
+};
+
+const openEditAkunPreview = (row) => {
+  mockAkunForm.value = {
+    id: row.id,
+    nama_lengkap: row.nama_lengkap,
+    email: row.email,
+    no_telepon: row.no_telepon,
+    password: '',
+    password_confirmation: '',
+    role: row.role,
+    label_role: row.label_role,
+    processing: false,
+    errors: {},
+  };
+  akunPreviewMode.value = 'edit';
+};
+
+const submitMockAkun = () => {
+  const f = mockAkunForm.value;
+  const errors = {};
+  if (!f.nama_lengkap.trim()) errors.nama_lengkap = 'Nama lengkap wajib diisi.';
+  if (!f.email.trim()) errors.email = 'Email wajib diisi.';
+  if (!f.no_telepon.trim()) {
+    errors.no_telepon = 'No. telepon wajib diisi.';
+  } else if (!/^\d+$/.test(f.no_telepon.trim())) {
+    errors.no_telepon = 'No. telepon hanya boleh berisi angka.';
+  }
+  if (akunPreviewMode.value === 'create' && f.password.length < 8) {
+    errors.password = 'Password minimal 8 karakter.';
+  }
+  if ((akunPreviewMode.value === 'create' || f.password) && f.password !== f.password_confirmation) {
+    errors.password_confirmation = 'Konfirmasi password tidak cocok.';
+  }
+  f.errors = errors;
+  if (Object.keys(errors).length > 0) return;
+
+  if (akunPreviewMode.value === 'create') {
+    mockAccounts.value.push({
+      id: Date.now(),
+      nama_lengkap: f.nama_lengkap,
+      email: f.email,
+      no_telepon: f.no_telepon,
+      role: 'peserta',
+      label_role: 'Peserta',
+      dapat_dihapus: true,
+    });
+    akunFlash.value = 'Akun berhasil ditambahkan (simulasi frontend).';
+  } else {
+    const idx = mockAccounts.value.findIndex((a) => a.id === f.id);
+    if (idx !== -1) {
+      mockAccounts.value[idx] = {
+        ...mockAccounts.value[idx],
+        nama_lengkap: f.nama_lengkap,
+        email: f.email,
+        no_telepon: f.no_telepon,
+      };
+    }
+    akunFlash.value = 'Akun berhasil diperbarui (simulasi frontend).';
+  }
+  akunPreviewMode.value = 'index';
+};
+
+const confirmDeleteMockAkun = () => {
+  if (!akunToDelete.value) return;
+  mockAccounts.value = mockAccounts.value.filter((a) => a.id !== akunToDelete.value.id);
+  akunFlash.value = `Akun ${akunToDelete.value.nama_lengkap} berhasil dihapus (simulasi frontend).`;
+  akunToDelete.value = null;
+};
+
+// Mock state for Jobdesk 7 Settings Preview
+const settingsFlash = ref('');
+const defaultMockSettings = {
+  nama_aplikasi: 'Iterate 2026',
+  deskripsi_aplikasi: 'Platform resmi pendaftaran kompetisi teknologi dan seminar nasional mahasiswa.',
+  logo: null,
+  email_pengelola: 'panitia@iterate.ac.id',
+  nomor_whatsapp: '081234567890',
+  informasi_kontak: 'Sekretariat Panitia Iterate 2026, Gedung A Kampus Unhas (09.00 - 17.00 WITA)',
+  tentang_aplikasi: 'Iterate 2026 adalah ajang kompetisi teknologi tahunan yang mempertemukan inovator muda di bidang UI/UX, Software Development, dan ICT Business.',
+  syarat_ketentuan: 'Peserta merupakan mahasiswa aktif yang terdaftar di perguruan tinggi Indonesia dan wajib melengkapi berkas pendaftaran sebelum batas waktu.',
+  kebijakan_privasi: 'Seluruh data tim dan berkas pendaftaran hanya digunakan untuk keperluan administrasi dan verifikasi lomba Iterate 2026.',
+};
+const mockSettingsLogoUrl = ref(null);
+const mockSidebarBrandName = ref(defaultMockSettings.nama_aplikasi);
+const mockSettingsForm = ref({
+  ...defaultMockSettings,
+  errors: {},
+  processing: false,
+  clearErrors() {
+    this.errors = {};
+  },
+});
+
+const resetMockSettings = () => {
+  if (mockSettingsLogoUrl.value?.startsWith('blob:')) {
+    URL.revokeObjectURL(mockSettingsLogoUrl.value);
+  }
+  mockSettingsLogoUrl.value = null;
+  mockSidebarBrandName.value = defaultMockSettings.nama_aplikasi;
+  Object.assign(mockSettingsForm.value, {
+    ...defaultMockSettings,
+    errors: {},
+  });
+  settingsFlash.value = '';
+};
+
+const submitMockSettings = () => {
+  const f = mockSettingsForm.value;
+  f.errors = {};
+
+  if (!f.nama_aplikasi?.trim()) {
+    f.errors.nama_aplikasi = 'Nama aplikasi wajib diisi.';
+    return;
+  }
+  if (f.email_pengelola && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email_pengelola)) {
+    f.errors.email_pengelola = 'Email pengelola harus berupa alamat email yang valid.';
+    return;
+  }
+
+  mockSidebarBrandName.value = f.nama_aplikasi.trim();
+  if (f.logo instanceof File) {
+    if (mockSettingsLogoUrl.value?.startsWith('blob:')) {
+      URL.revokeObjectURL(mockSettingsLogoUrl.value);
+    }
+    mockSettingsLogoUrl.value = URL.createObjectURL(f.logo);
+  }
+
+  settingsFlash.value = 'Pengaturan aplikasi berhasil diperbarui (simulasi frontend).';
+};
+
+// Mock state for Jobdesk 6 (Kelola Tim, Verifikasi Berkas & Progress Tim without DB)
+const timSearch = ref('');
+const timJenis = ref('');
+const timEventId = ref('');
+const timStatusFilter = ref('');
+const selectedMockTimId = ref(null);
+const timFlash = ref('');
+
+const mockTimList = ref([
+  {
+    id: 1,
+    nama_tim: 'VEMATE',
+    kode_tim: 'UX94A2',
+    asal_perguruan_tinggi: 'Universitas Hasanuddin',
+    nim_ketua: 'D121241001',
+    nama_ketua: 'Andi Pratama',
+    jumlah_anggota: 3,
+    status_verifikasi: 'disetujui',
+    catatan_verifikasi: 'Seluruh berkas KTM, pakta integritas, dan bukti pembayaran valid.',
+    diverifikasi_at: '2026-12-03T10:30:00+08:00',
+    verifikator: { id: 1, nama_lengkap: 'Admin Iterate' },
+    ketua: {
+      id: 11,
+      nama_lengkap: 'Andi Pratama',
+      email: 'andi.pratama@student.unhas.ac.id',
+      no_telepon: '081234567890',
+    },
+    event: {
+      id: 1,
+      nama_event: 'UI/UX Iterate 2026',
+      jenis_lomba: 'uiux',
+      label_jenis_lomba: 'UI/UX',
+    },
+    anggota: [
+      { id: 101, nama_lengkap: 'Siti Rahma', nim: 'D121241012' },
+      { id: 102, nama_lengkap: 'Bagas Maulana', nim: 'D121241028' },
+    ],
+    berkasPendaftaran: [
+      { jenis: 'ktm', label: 'KTM Ketua', ada: true, url: '#preview-ktm' },
+      { jenis: 'pakta', label: 'Pakta Integritas', ada: true, url: '#preview-pakta' },
+      { jenis: 'bukti_bayar', label: 'Bukti Pembayaran', ada: true, url: '#preview-bukti' },
+    ],
+    progressTahap: [
+      {
+        id: 1,
+        nomor_tahap: 1,
+        nama_tahap: 'First Stage Submission (Proposal)',
+        jenis_berkas: 'pdf',
+        batas_mulai: '2026-12-10T08:00:00+08:00',
+        batas_akhir: '2027-01-02T23:59:00+08:00',
+        sudah_diumumkan: true,
+        sudah_kumpul: true,
+        submitted_at: '2026-12-29T19:45:00+08:00',
+        skor: '92.50',
+        status_kelulusan: 'lolos',
+        peringkat: 2,
+        file_submission_url: '#preview-submission-1',
+      },
+      {
+        id: 2,
+        nomor_tahap: 2,
+        nama_tahap: 'Second Stage Submission (Presentation)',
+        jenis_berkas: 'pdf',
+        batas_mulai: '2027-01-16T08:00:00+08:00',
+        batas_akhir: '2027-01-28T23:59:00+08:00',
+        sudah_diumumkan: false,
+        sudah_kumpul: false,
+        submitted_at: null,
+        skor: null,
+        status_kelulusan: null,
+        peringkat: null,
+        file_submission_url: null,
+      },
+    ],
+  },
+  {
+    id: 2,
+    nama_tim: 'Phinisi Tech',
+    kode_tim: 'SW71K9',
+    asal_perguruan_tinggi: 'Institut Teknologi Bontomarannu',
+    nim_ketua: 'F55124008',
+    nama_ketua: 'Nabila Putri',
+    jumlah_anggota: 3,
+    status_verifikasi: 'menunggu',
+    catatan_verifikasi: '',
+    diverifikasi_at: null,
+    verifikator: null,
+    ketua: {
+      id: 12,
+      nama_lengkap: 'Nabila Putri',
+      email: 'nabila.putri@itb.ac.id',
+      no_telepon: '085244556677',
+    },
+    event: {
+      id: 3,
+      nama_event: 'Software Development 2026',
+      jenis_lomba: 'software',
+      label_jenis_lomba: 'Software Dev',
+    },
+    anggota: [
+      { id: 103, nama_lengkap: 'Rizky Pratama', nim: 'F55124019' },
+      { id: 104, nama_lengkap: 'Dina Lestari', nim: 'F55124022' },
+    ],
+    berkasPendaftaran: [
+      { jenis: 'ktm', label: 'KTM Ketua', ada: true, url: '#preview-ktm' },
+      { jenis: 'pakta', label: 'Pakta Integritas', ada: true, url: '#preview-pakta' },
+      { jenis: 'bukti_bayar', label: 'Bukti Pembayaran', ada: false, url: null },
+    ],
+    progressTahap: [
+      {
+        id: 3,
+        nomor_tahap: 1,
+        nama_tahap: 'First Stage Submission',
+        jenis_berkas: 'zip',
+        batas_mulai: '2026-12-10T08:00:00+08:00',
+        batas_akhir: '2027-01-02T23:59:00+08:00',
+        sudah_diumumkan: false,
+        sudah_kumpul: false,
+        submitted_at: null,
+        skor: null,
+        status_kelulusan: null,
+        peringkat: null,
+        file_submission_url: null,
+      },
+    ],
+  },
+  {
+    id: 3,
+    nama_tim: 'Garuda Biz',
+    kode_tim: 'IC22M4',
+    asal_perguruan_tinggi: 'Universitas Indonesia',
+    nim_ketua: '2106750011',
+    nama_ketua: 'Fajar Ramadhan',
+    jumlah_anggota: 2,
+    status_verifikasi: 'ditolak',
+    catatan_verifikasi: 'Bukti pembayaran buram, silakan unggah ulang dengan nominal yang terbaca jelas.',
+    diverifikasi_at: '2026-12-04T14:20:00+08:00',
+    verifikator: { id: 1, nama_lengkap: 'Admin Iterate' },
+    ketua: {
+      id: 13,
+      nama_lengkap: 'Fajar Ramadhan',
+      email: 'fajar.r@ui.ac.id',
+      no_telepon: '087811223344',
+    },
+    event: {
+      id: 2,
+      nama_event: 'ICT Business Development 2026',
+      jenis_lomba: 'ict',
+      label_jenis_lomba: 'ICT Business',
+    },
+    anggota: [
+      { id: 105, nama_lengkap: 'Aulia Azzahra', nim: '2106750045' },
+    ],
+    berkasPendaftaran: [
+      { jenis: 'ktm', label: 'KTM Ketua', ada: true, url: '#preview-ktm' },
+      { jenis: 'pakta', label: 'Pakta Integritas', ada: true, url: '#preview-pakta' },
+      { jenis: 'bukti_bayar', label: 'Bukti Pembayaran', ada: true, url: '#preview-bukti' },
+    ],
+    progressTahap: [],
+  },
+]);
+
+const filteredMockTimPaginator = computed(() => {
+  const q = timSearch.value.trim().toLowerCase();
+  const rows = mockTimList.value.filter((t) => {
+    const matchJenis = !timJenis.value || t.event?.jenis_lomba === timJenis.value;
+    const matchEvent = !timEventId.value || String(t.event?.id) === String(timEventId.value);
+    const matchStatus = !timStatusFilter.value || t.status_verifikasi === timStatusFilter.value;
+    const matchQ = !q
+      || t.nama_tim.toLowerCase().includes(q)
+      || t.kode_tim.toLowerCase().includes(q)
+      || t.asal_perguruan_tinggi.toLowerCase().includes(q)
+      || t.nama_ketua.toLowerCase().includes(q);
+    return matchJenis && matchEvent && matchStatus && matchQ;
+  });
+
+  return {
+    data: rows,
+    current_page: 1,
+    last_page: 1,
+    total: rows.length,
+    per_page: 10,
+    links: null,
+  };
+});
+
+const selectedMockTim = computed(() => {
+  return mockTimList.value.find((t) => t.id === selectedMockTimId.value) ?? null;
+});
+
+const mockTimVerifikasiForm = ref({
+  status_verifikasi: '',
+  catatan_verifikasi: '',
+  processing: false,
+  errors: {},
+});
+
+const openMockTimDetail = (row) => {
+  selectedMockTimId.value = row.id;
+  timFlash.value = '';
+  mockTimVerifikasiForm.value = {
+    status_verifikasi: ['disetujui', 'ditolak'].includes(row.status_verifikasi) ? row.status_verifikasi : '',
+    catatan_verifikasi: row.catatan_verifikasi ?? '',
+    processing: false,
+    errors: {},
+  };
+};
+
+const submitMockTimVerifikasi = () => {
+  const f = mockTimVerifikasiForm.value;
+  const errors = {};
+  if (!['disetujui', 'ditolak'].includes(f.status_verifikasi)) {
+    errors.status_verifikasi = 'Status verifikasi wajib dipilih.';
+  }
+  if (f.status_verifikasi === 'ditolak' && !f.catatan_verifikasi.trim()) {
+    errors.catatan_verifikasi = 'Catatan verifikasi wajib diisi jika tim ditolak.';
+  }
+  f.errors = errors;
+  if (Object.keys(errors).length > 0) return;
+
+  const target = mockTimList.value.find((t) => t.id === selectedMockTimId.value);
+  if (target) {
+    target.status_verifikasi = f.status_verifikasi;
+    target.catatan_verifikasi = f.catatan_verifikasi;
+    target.diverifikasi_at = new Date().toISOString();
+    target.verifikator = { id: 1, nama_lengkap: 'Admin Iterate' };
+    timFlash.value = 'Status verifikasi tim berhasil diperbarui (simulasi frontend).';
+  }
+};
 </script>
 
 <template>
@@ -178,6 +634,42 @@ const toggleButtonLoading = () => {
             @click="activeTab = 'landing-page'"
           >
             3. Landing Page Preview
+          </button>
+          <button
+            type="button"
+            :class="[
+              'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
+              activeTab === 'crud-akun'
+                ? 'bg-white text-[#5E17EB] shadow-2xs font-bold'
+                : 'text-slate-600 hover:text-[#5E17EB]',
+            ]"
+            @click="activeTab = 'crud-akun'"
+          >
+            4. Kelola Akun (Jobdesk 4)
+          </button>
+          <button
+            type="button"
+            :class="[
+              'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
+              activeTab === 'kelola-tim'
+                ? 'bg-white text-[#5E17EB] shadow-2xs font-bold'
+                : 'text-slate-600 hover:text-[#5E17EB]',
+            ]"
+            @click="activeTab = 'kelola-tim'"
+          >
+            5. Kelola Tim (Jobdesk 6)
+          </button>
+          <button
+            type="button"
+            :class="[
+              'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
+              activeTab === 'settings-form'
+                ? 'bg-white text-[#5E17EB] shadow-2xs font-bold'
+                : 'text-slate-600 hover:text-[#5E17EB]',
+            ]"
+            @click="activeTab = 'settings-form'"
+          >
+            6. Pengaturan (Jobdesk 7)
           </button>
         </div>
 
@@ -936,6 +1428,229 @@ const toggleButtonLoading = () => {
         <FaqSection />
         <PrizeSection />
       </LandingLayout>
+    </div>
+
+    <!-- TAB 5: JOBDESK 4 KELOLA AKUN PREVIEW (TANPA DATABASE) -->
+    <div v-else-if="activeTab === 'crud-akun'" class="min-h-screen">
+      <AdminLayout
+        :title="akunPreviewMode === 'create' ? 'Tambah Akun' : akunPreviewMode === 'edit' ? 'Edit Akun' : 'Kelola Akun'"
+        :subtitle="akunPreviewMode === 'create' ? 'Buat akun peserta baru' : akunPreviewMode === 'edit' ? mockAkunForm.nama_lengkap : 'Daftar akun pengguna yang terdaftar pada sistem'"
+        current-route="accounts"
+      >
+        <Alert type="info" title="Preview Frontend Tanpa Database (Simulasi Jobdesk 4)">
+          Kamu bisa mencoba langsung fitur Search, Filter Role, Tambah Akun, Edit Akun, dan Modal Hapus di sini tanpa perlu setup MySQL.
+        </Alert>
+
+        <Alert v-if="akunFlash" type="success" dismissible @dismiss="akunFlash = ''">
+          {{ akunFlash }}
+        </Alert>
+
+        <!-- Mode Index -->
+        <template v-if="akunPreviewMode === 'index'">
+          <div class="bg-white rounded-2xl border border-slate-100 shadow-2xs p-4 sm:p-5">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 flex-1">
+                <div class="sm:col-span-7">
+                  <Input
+                    v-model="akunSearch"
+                    type="text"
+                    label="Cari Akun"
+                    placeholder="Cari nama, email, atau no. telepon..."
+                  >
+                    <template #icon-left>
+                      <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                      </svg>
+                    </template>
+                  </Input>
+                </div>
+                <div class="sm:col-span-5">
+                  <Select
+                    v-model="akunRoleFilter"
+                    label="Filter Role"
+                    :options="[
+                      { value: '', label: 'Semua role' },
+                      { value: 'panitia', label: 'Panitia' },
+                      { value: 'peserta', label: 'Peserta' },
+                    ]"
+                  />
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2.5 shrink-0">
+                <Button
+                  v-if="akunSearch || akunRoleFilter"
+                  variant="outline"
+                  @click="akunSearch = ''; akunRoleFilter = ''"
+                >
+                  Reset
+                </Button>
+                <Button @click="openCreateAkunPreview">
+                  <template #icon-left>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                  </template>
+                  Tambah Akun
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          <Table
+            :columns="akunColumns"
+            :rows="filteredMockAccounts"
+            empty-text="Tidak ada akun yang sesuai dengan pencarian."
+          >
+            <template #cell(nama_lengkap)="{ row }">
+              <div class="flex items-center gap-3">
+                <Avatar :name="row.nama_lengkap" size="sm" />
+                <span class="font-semibold text-slate-800">{{ row.nama_lengkap }}</span>
+              </div>
+            </template>
+            <template #cell(role)="{ row }">
+              <Badge :variant="row.role === 'panitia' ? 'purple' : 'info'" dot>
+                {{ row.label_role }}
+              </Badge>
+            </template>
+            <template #actions="{ row }">
+              <Button size="sm" variant="secondary" @click="openEditAkunPreview(row)">Edit</Button>
+              <Button
+                size="sm"
+                variant="danger"
+                :disabled="!row.dapat_dihapus"
+                :title="row.dapat_dihapus ? 'Hapus akun' : (row.role === 'panitia' ? 'Akun panitia tidak bisa dihapus' : 'Akun sudah menjadi ketua tim terdaftar')"
+                @click="akunToDelete = row"
+              >
+                Hapus
+              </Button>
+            </template>
+            <template #footer>
+              <Pagination
+                :current-page="1"
+                :total-pages="1"
+                :total-items="filteredMockAccounts.length"
+                :per-page="10"
+              />
+            </template>
+          </Table>
+        </template>
+
+        <!-- Mode Create / Edit (Uses real AkunForm.vue) -->
+        <div v-else class="max-w-3xl">
+          <AkunForm
+            :form="mockAkunForm"
+            :is-edit="akunPreviewMode === 'edit'"
+            :role="mockAkunForm.role"
+            :role-label="mockAkunForm.label_role"
+            :submit-label="akunPreviewMode === 'edit' ? 'Simpan Perubahan' : 'Simpan Akun'"
+            :cancel-action="() => (akunPreviewMode = 'index')"
+            @submit="submitMockAkun"
+          />
+        </div>
+
+        <Modal
+          :show="akunToDelete !== null"
+          title="Hapus Akun"
+          variant="danger"
+          @close="akunToDelete = null"
+        >
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Yakin ingin menghapus akun <strong>{{ akunToDelete?.nama_lengkap }}</strong> ({{ akunToDelete?.email }})?
+            Tindakan ini tidak dapat dibatalkan.
+          </p>
+          <template #footer>
+            <div class="flex justify-end gap-3">
+              <Button variant="outline" @click="akunToDelete = null">Batal</Button>
+              <Button variant="danger" @click="confirmDeleteMockAkun">Hapus Akun</Button>
+            </div>
+          </template>
+        </Modal>
+      </AdminLayout>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 5: JOBDESK 7 PENGATURAN APLIKASI (STANDALONE PREVIEW)            -->
+    <!-- =================================================================== -->
+    <div v-else-if="activeTab === 'settings-form'" class="min-h-screen">
+      <AdminLayout
+        title="Pengaturan Aplikasi"
+        subtitle="Kelola identitas, kontak resmi, dan informasi umum aplikasi Iterate"
+        current-route="settings"
+        :user="{ name: 'Admin Panitia', role: 'Panitia Admin', email: 'panitia@iterate.ac.id' }"
+        :brand-name="mockSidebarBrandName"
+        :brand-logo-url="mockSettingsLogoUrl"
+        @navigate="(item) => alert('Navigasi ke: ' + item.href)"
+        @logout="() => alert('Logout berhasil disimulasikan!')"
+      >
+        <Alert v-if="settingsFlash" type="success" dismissible @dismiss="settingsFlash = ''">
+          {{ settingsFlash }}
+        </Alert>
+
+        <div class="max-w-4xl">
+          <PengaturanForm
+            :form="mockSettingsForm"
+            :logo-url="mockSettingsLogoUrl"
+            :reset-action="resetMockSettings"
+            @submit="submitMockSettings"
+          />
+        </div>
+      </AdminLayout>
+    </div>
+
+    <!-- TAB 6: JOBDESK 6 KELOLA TIM PREVIEW (TANPA DATABASE) -->
+    <div v-else-if="activeTab === 'kelola-tim'" class="min-h-screen">
+      <AdminLayout
+        :title="selectedMockTim ? 'Detail & Verifikasi Tim' : 'Kelola Tim & Berkas'"
+        :subtitle="selectedMockTim ? selectedMockTim.nama_tim : 'Verifikasi berkas pendaftaran dan pantau progress tim'"
+        current-route="teams"
+        @navigate="selectedMockTimId = null"
+      >
+        <Alert type="info" title="Preview Frontend Tanpa Database (Simulasi Jobdesk 6)">
+          Kamu bisa langsung menguji Filter, Search, tombol "Lihat Detail", verifikasi Status + Catatan, serta Progress Kompetisi di sini tanpa menunggu database/routes.
+        </Alert>
+
+        <Alert v-if="timFlash" type="success" dismissible @dismiss="timFlash = ''">
+          {{ timFlash }}
+        </Alert>
+
+        <TimTableCard
+          v-if="!selectedMockTim"
+          :tim="filteredMockTimPaginator"
+          v-model:search="timSearch"
+          v-model:jenis="timJenis"
+          v-model:event-id="timEventId"
+          v-model:status="timStatusFilter"
+          :opsi-jenis-lomba="[
+            { value: 'uiux', label: 'UI/UX' },
+            { value: 'ict', label: 'ICT Business' },
+            { value: 'software', label: 'Software Dev' },
+          ]"
+          :opsi-event="[
+            { value: '1', label: 'UI/UX Iterate 2026 (UI/UX)' },
+            { value: '2', label: 'ICT Business Development 2026 (ICT Business)' },
+            { value: '3', label: 'Software Development 2026 (Software Dev)' },
+          ]"
+          :opsi-status="[
+            { value: 'menunggu', label: 'Menunggu' },
+            { value: 'disetujui', label: 'Disetujui' },
+            { value: 'ditolak', label: 'Ditolak' },
+          ]"
+          @reset="timSearch = ''; timJenis = ''; timEventId = ''; timStatusFilter = ''"
+          @detail="openMockTimDetail"
+        />
+
+        <TimDetailContent
+          v-else
+          :tim="selectedMockTim"
+          :anggota="selectedMockTim.anggota"
+          :berkas-pendaftaran="selectedMockTim.berkasPendaftaran"
+          :progress-tahap="selectedMockTim.progressTahap"
+          :form="mockTimVerifikasiForm"
+          @back="selectedMockTimId = null; timFlash = ''"
+          @submit="submitMockTimVerifikasi"
+        />
+      </AdminLayout>
     </div>
 
   </div>

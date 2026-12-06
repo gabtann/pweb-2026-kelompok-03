@@ -12,9 +12,14 @@ const props = defineProps({
   },
 });
 
-defineEmits(['toggle-sidebar', 'logout']);
+const emit = defineEmits(['toggle-sidebar', 'logout', 'navigate']);
 
 const isDropdownOpen = ref(false);
+
+function openProfile() {
+  isDropdownOpen.value = false;
+  emit('navigate', { id: 'profile', href: '/peserta/profil' });
+}
 </script>
 
 <template>
@@ -35,10 +40,11 @@ const isDropdownOpen = ref(false);
       </div>
 
       <!-- Right: User Identity Profile (Matches Figma: "James", "Peserta", Avatar circle) -->
-      <div class="relative ml-auto">
+      <div class="relative ml-auto" @keydown.esc="isDropdownOpen = false">
         <button
           type="button"
           class="flex items-center gap-3 p-1.5 rounded-xl hover:bg-purple-50/60 focus:outline-none transition-colors group cursor-pointer"
+          :aria-expanded="isDropdownOpen"
           @click="isDropdownOpen = !isDropdownOpen"
         >
           <div class="text-right">
@@ -70,7 +76,6 @@ const isDropdownOpen = ref(false);
           <div
             v-if="isDropdownOpen"
             class="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-lg border border-slate-100 py-1.5 z-50 text-xs"
-            @mouseleave="isDropdownOpen = false"
           >
             <div class="px-4 py-2 border-b border-slate-100">
               <p class="font-bold text-slate-800">{{ user.name }}</p>
@@ -78,9 +83,9 @@ const isDropdownOpen = ref(false);
             </div>
 
             <a
-              href="/profile"
+              href="/peserta/profil"
               class="block px-4 py-2 text-slate-700 hover:bg-purple-50 hover:text-[#5E17EB] transition-colors"
-              @click="isDropdownOpen = false"
+              @click.exact.prevent="openProfile"
             >
               Pengaturan Profil
             </a>

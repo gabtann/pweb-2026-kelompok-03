@@ -11,11 +11,15 @@ import CompetitionCarousel from '@/Components/Landing/CompetitionCarousel.vue';
 import TimelineSection from '@/Components/Landing/TimelineSection.vue';
 import FaqSection from '@/Components/Landing/FaqSection.vue';
 import PrizeSection from '@/Components/Landing/PrizeSection.vue';
+
+defineProps({
+  guidebooks: { type: Array, default: () => [] },
+});
 </script>
 
 <template>
 
-  <LandingLayout>
+  <LandingLayout :guidebooks="guidebooks">
     <!-- 1. Hero Section -->
     <HeroSection />
 

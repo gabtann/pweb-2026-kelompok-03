@@ -78,16 +78,28 @@ const handleNavClick = (id, href) => {
 
       <!-- Navigation Links for Peserta (Matching Figma Screenshot 1 & 2) -->
       <nav class="flex-1 overflow-y-auto px-4 py-6 space-y-2 select-none">
+        <a
+          href="/peserta/dashboard"
+          :aria-current="isActive('dashboard') ? 'page' : undefined"
+          :class="['flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold', isActive('dashboard') ? 'bg-white/20 text-white' : 'text-purple-100 hover:bg-white/10 hover:text-white']"
+          @click.exact.prevent="handleNavClick('dashboard', '/peserta/dashboard')"
+        >
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10l9-7 9 7v10a1 1 0 01-1 1h-5v-7H9v7H4a1 1 0 01-1-1z" />
+          </svg>
+          <span>Dashboard</span>
+        </a>
+
         <!-- 1. Profile -->
         <a
-          href="/profile"
+          href="/peserta/profil"
           :class="[
             'flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all group',
             isActive('profile')
               ? 'bg-white/20 text-white font-bold shadow-sm'
               : 'text-purple-100 hover:bg-white/10 hover:text-white',
           ]"
-          @click.prevent="handleNavClick('profile', '/profile')"
+          @click.exact.prevent="handleNavClick('profile', '/peserta/profil')"
         >
           <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
@@ -123,28 +135,28 @@ const handleNavClick = (id, href) => {
           <div v-show="isEventExpanded" class="pl-7 space-y-1 pt-0.5">
             <!-- All Competitions -->
             <a
-              href="/competitions"
+              href="/peserta/event"
               :class="[
                 'flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-sm transition-all',
                 isActive('competitions')
                   ? 'bg-white/20 text-white font-extrabold shadow-sm'
                   : 'text-purple-100/80 hover:bg-white/10 hover:text-white font-medium',
               ]"
-              @click.prevent="handleNavClick('competitions', '/competitions')"
+              @click.exact.prevent="handleNavClick('competitions', '/peserta/event')"
             >
               <span>All Competitions</span>
             </a>
 
             <!-- My Events -->
             <a
-              href="/my-events"
+              href="/peserta/tim"
               :class="[
                 'flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-sm transition-all',
                 isActive('my-events')
                   ? 'bg-white/20 text-white font-extrabold shadow-sm'
                   : 'text-purple-100/80 hover:bg-white/10 hover:text-white font-medium',
               ]"
-              @click.prevent="handleNavClick('my-events', '/my-events')"
+              @click.exact.prevent="handleNavClick('my-events', '/peserta/tim')"
             >
               <span>My Events</span>
             </a>
@@ -153,14 +165,14 @@ const handleNavClick = (id, href) => {
 
         <!-- 3. Announcement -->
         <a
-          href="/announcements"
+          href="/peserta/pengumuman"
           :class="[
             'flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all group',
             isActive('announcements')
               ? 'bg-white/20 text-white font-bold shadow-sm'
               : 'text-purple-100 hover:bg-white/10 hover:text-white',
           ]"
-          @click.prevent="handleNavClick('announcements', '/announcements')"
+          @click.exact.prevent="handleNavClick('announcements', '/peserta/pengumuman')"
         >
           <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />

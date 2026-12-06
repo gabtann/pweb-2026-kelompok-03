@@ -298,6 +298,17 @@ it('download berkas menolak jenis tidak valid dan file yang tidak tersedia', fun
     $this->actingAs($admin)->get("/panitia/tim/{$tim->id}/berkas/npwp")->assertNotFound();
 });
 
+it('menampilkan dan mengunduh berkas baru dari disk pendaftaran privat', function () {
+    Storage::fake('local');
+    $tim = Tim::factory()->create(['file_ktm' => 'tim/1/ktm.pdf']);
+    Storage::disk('local')->put('tim/1/ktm.pdf', '%PDF-1.4');
+
+    $this->actingAs(adminTim())->get("/panitia/tim/{$tim->id}")
+        ->assertInertia(fn (Assert $page) => $page->where('berkasPendaftaran.0.ada', true));
+    $response = $this->get("/panitia/tim/{$tim->id}/berkas/ktm")->assertOk()->assertDownload();
+    expect($response->streamedContent())->toBe('%PDF-1.4');
+});
+
 it('download submission hanya bisa untuk pengumpulan milik tim terkait', function () {
     $timA = Tim::factory()->create();
     $timB = Tim::factory()->create();

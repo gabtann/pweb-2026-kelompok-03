@@ -1,4 +1,10 @@
 <script setup>
+import { computed } from 'vue';
+
+const props = defineProps({
+  guidebooks: { type: Array, default: () => [] },
+});
+
 const quickLinks = [
   { name: 'Home', href: '#home' },
   { name: 'About', href: '#about' },
@@ -6,9 +12,7 @@ const quickLinks = [
   { name: 'FAQ', href: '#faq' },
 ];
 
-const importantLinks = [
-  { name: 'Guidebook', href: '#' },
-];
+const guidebookLinks = computed(() => props.guidebooks.filter((event) => /^https?:\/\//i.test(event.link_guidebook ?? '')));
 
 const scrollToSection = (href, event) => {
   if (!href.startsWith('#') || href === '#') return;
@@ -63,15 +67,16 @@ const scrollToSection = (href, event) => {
           <!-- Important Links -->
           <div class="space-y-3">
             <h4 class="text-xs font-bold text-white uppercase tracking-wider">
-              Important Links
+              Guidebook
             </h4>
-            <ul class="space-y-2 text-xs">
-              <li v-for="link in importantLinks" :key="link.name">
-                <a :href="link.href" class="text-slate-400 hover:text-pink-400 transition-colors">
-                  {{ link.name }}
+            <ul v-if="guidebookLinks.length" class="space-y-2 text-xs">
+              <li v-for="event in guidebookLinks" :key="event.id">
+                <a :href="event.link_guidebook" target="_blank" rel="noopener noreferrer" class="text-slate-400 hover:text-pink-400 transition-colors">
+                  {{ event.nama_event }}
                 </a>
               </li>
             </ul>
+            <p v-else class="text-xs text-slate-400">Guidebook belum tersedia.</p>
           </div>
         </div>
       </div>

@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue';
+import { router, usePage } from '@inertiajs/vue3';
 import PublicSidebar from '../Components/Public/PublicSidebar.vue';
 import PublicNavbar from '../Components/Public/PublicNavbar.vue';
 
@@ -19,10 +20,25 @@ const props = defineProps({
 
 const emit = defineEmits(['navigate', 'logout']);
 const isSidebarOpen = ref(false);
+const page = usePage();
 
-const handleNavigate = (item) => {
-  emit('navigate', item);
-};
+function handleNavigate(item) {
+  isSidebarOpen.value = false;
+  if (page.props?.auth?.user) {
+    router.visit(item.href);
+  } else {
+    emit('navigate', item);
+  }
+}
+
+function logout() {
+  const form = document.getElementById('logout-form');
+  if (form) {
+    form.requestSubmit();
+  } else {
+    emit('logout');
+  }
+}
 </script>
 
 <template>
@@ -41,7 +57,8 @@ const handleNavigate = (item) => {
       <PublicNavbar
         :user="user"
         @toggle-sidebar="isSidebarOpen = !isSidebarOpen"
-        @logout="$emit('logout')"
+        @navigate="handleNavigate"
+        @logout="logout"
       />
 
       <!-- Dynamic Page Content Slot -->

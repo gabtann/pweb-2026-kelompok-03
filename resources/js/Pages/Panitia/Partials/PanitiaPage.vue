@@ -9,6 +9,7 @@ import Alert from '../../../Components/UI/Alert.vue';
 defineProps({
   title: { type: String, default: 'Kelola Event' },
   subtitle: { type: String, default: '' },
+  pendingTeams: { type: Number, default: null },
   currentRoute: { type: String, default: 'events' },
 });
 
@@ -25,17 +26,23 @@ const adminUser = computed(() => {
 });
 
 const flash = computed(() => page.props.flash ?? {});
+const appSettings = computed(() => page.props.appSettings ?? {});
 
 const navigate = (item) => router.visit(item.href);
+const logout = () => document.getElementById('logout-form')?.requestSubmit();
 </script>
 
 <template>
   <AdminLayout
     :title="title"
     :subtitle="subtitle"
+    :pending-teams="pendingTeams"
     :current-route="currentRoute"
     :user="adminUser"
+    :brand-name="appSettings.nama_aplikasi || 'Iterate 2026'"
+    :brand-logo-url="appSettings.logo_url || null"
     @navigate="navigate"
+    @logout="logout"
   >
     <Alert v-if="flash.success" type="success" dismissible>{{ flash.success }}</Alert>
     <Alert v-if="flash.error" type="danger" dismissible>{{ flash.error }}</Alert>

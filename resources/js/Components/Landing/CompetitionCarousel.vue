@@ -2,10 +2,12 @@
 import { ref } from 'vue';
 import SectionHeader from '@/Components/Landing/SectionHeader.vue';
 import { useScrollReveal } from '@/composables/useScrollReveal.js';
+import logoUiux from '@/assets/landing/uiux.png';
+import logoIct from '@/assets/landing/ict.png';
+import logoSwd from '@/assets/landing/swd.png';
 
 const { targetRef, isRevealed } = useScrollReveal();
 
-// Placeholder ikon bawaan. Jika aset logo sudah siap, tambahkan properti `logo: '/images/nama-logo.svg'` pada setiap item.
 const competitions = [
   {
     id: 'uiux',
@@ -13,7 +15,7 @@ const competitions = [
     fullName: 'UI/UX Design Competition',
     description: 'UI/UX Design adalah kompetisi antartim untuk merancang solusi antarmuka dan pengalaman pengguna dari suatu permasalahan melalui pendekatan empati, riset, dan estetika dalam waktu terbatas. Tujuannya adalah menciptakan prototipe produk digital yang fungsional, intuitif, dan solutif sesuai kebutuhan pengguna.',
     iconType: 'wireframe',
-    logo: '',
+    logo: logoUiux,
   },
   {
     id: 'ict',
@@ -21,7 +23,7 @@ const competitions = [
     fullName: 'ICT Business Development',
     description: 'ICT Business Development menguji kemampuan tim dalam mengidentifikasi peluang pasar, memvalidasi model bisnis teknologi yang berkelanjutan, serta merancang strategi monetisasi dan presentasi produk inovatif untuk industri masa depan.',
     iconType: 'chart',
-    logo: '',
+    logo: logoIct,
   },
   {
     id: 'swd',
@@ -29,7 +31,7 @@ const competitions = [
     fullName: 'Software Development',
     description: 'Software Development menantang talenta muda menciptakan solusi perangkat lunak yang tangguh, terukur, dan berdampak nyata bagi penyelesaian persoalan ekosistem digital nasional dan industri maritim.',
     iconType: 'code',
-    logo: '',
+    logo: logoSwd,
   },
 ];
 
