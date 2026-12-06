@@ -231,6 +231,42 @@ it('menolak biaya negatif, gambar bukan gambar, dan store tanpa gambar', functio
     expect(Event::count())->toBe(0);
 });
 
+it('menolak gambar event yang dimensinya melebihi 6000 piksel', function () {
+    $admin = adminEvent();
+
+    $this->actingAs($admin)
+        ->post('/panitia/event', dataEventValid([
+            'gambar_pendukung' => $this->uploadNyata('poster.png', $this->pngNyata(6001, 1)),
+        ]))
+        ->assertSessionHasErrors('gambar_pendukung');
+
+    expect(Event::count())->toBe(0);
+});
+
+it('menerima gambar event yang valid dan tidak terlalu besar', function () {
+    $this->actingAs(adminEvent())
+        ->post('/panitia/event', dataEventValid([
+            'gambar_pendukung' => $this->uploadNyata('poster.png', $this->pngNyata(10, 10)),
+        ]))
+        ->assertSessionHasNoErrors();
+
+    expect(Event::count())->toBe(1);
+});
+
+it('update menolak gambar event yang dimensinya melebihi batas', function () {
+    $event = Event::factory()->uiux()->create(['gambar_pendukung' => 'event/lama.jpg']);
+    Storage::disk('public')->put('event/lama.jpg', 'isi');
+
+    $this->actingAs(adminEvent())
+        ->put("/panitia/event/{$event->id}", dataEventValid([
+            'gambar_pendukung' => $this->uploadNyata('poster.png', $this->pngNyata(1, 6001)),
+        ]))
+        ->assertSessionHasErrors('gambar_pendukung');
+
+    expect($event->fresh()->gambar_pendukung)->toBe('event/lama.jpg');
+    Storage::disk('public')->assertExists('event/lama.jpg');
+});
+
 // ---------- Show / Edit ----------
 
 it('show menampilkan detail event dan daftar tahap', function () {

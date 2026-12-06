@@ -23,7 +23,7 @@ class UpdateAppSettingRequest extends FormRequest
             'tentang_aplikasi' => ['nullable', 'string'],
             'syarat_ketentuan' => ['nullable', 'string'],
             'kebijakan_privasi' => ['nullable', 'string'],
-            'logo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'logo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:max_width=2000,max_height=2000'],
         ];
     }
 
