@@ -10,8 +10,6 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TimBerkasController extends Controller
 {
-    private const DISK = 'local';
-
     /**
      * Download berkas pendaftaran tim (ktm/pakta/bukti_bayar) secara terotorisasi.
      */
@@ -36,6 +34,8 @@ class TimBerkasController extends Controller
         abort_unless($pengumpulan->tim_id === $tim->id, 404);
 
         $path = $pengumpulan->file_submission;
+        abort_unless(is_string($path) && $path !== '', 404);
+
         $disk = BerkasPendaftaran::locate($path);
         abort_if($disk === null, 404);
 

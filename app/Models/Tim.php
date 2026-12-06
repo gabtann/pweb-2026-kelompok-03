@@ -117,7 +117,10 @@ class Tim extends Model
 
     public function bolehMengumpulkan(TahapLomba $tahap): bool
     {
-        if (! $this->isDisetujui() || $tahap->event_id !== $this->event_id) {
+        if (
+            ! $this->isDisetujui()
+            || (int) $tahap->event_id !== (int) $this->event_id
+        ) {
             return false;
         }
 

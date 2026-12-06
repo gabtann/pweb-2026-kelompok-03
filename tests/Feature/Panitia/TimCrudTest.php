@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 use App\Models\AnggotaTim;
 use App\Models\Event;
@@ -16,6 +16,7 @@ uses(TestCase::class, RefreshDatabase::class);
 beforeEach(function () {
     $this->withoutVite();
     Storage::fake('local');
+    Storage::fake('public');
 });
 
 function adminTim(): User
@@ -335,10 +336,11 @@ it('panitia dapat download submission milik tim dan 404 bila file tidak ada', fu
     Storage::disk('local')->put('submission/ada.pdf', 'isi-submission');
 
     $admin = adminTim();
-    $this->actingAs($admin)
+    $response = $this->actingAs($admin)
         ->get("/panitia/tim/{$tim->id}/pengumpulan/{$pengumpulan->id}/file")
         ->assertOk()
         ->assertDownload();
+    expect($response->streamedContent())->toBe('isi-submission');
 
     $missing = Pengumpulan::factory()->create([
         'tim_id' => $tim->id,
