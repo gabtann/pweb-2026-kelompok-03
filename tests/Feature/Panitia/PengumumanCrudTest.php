@@ -317,6 +317,32 @@ it('peserta hanya melihat pengumuman terpublikasi dari event yang diikuti', func
         );
 });
 
+it('payload pengumuman peserta mengirim skor aktual pada tim yang lolos', function () {
+    $user = User::factory()->create();
+    $tahap = tahapUntukPengumuman();
+
+    $timSaya = Tim::factory()->disetujui()->create(['event_id' => $tahap->event_id, 'ketua_id' => $user->id]);
+    Pengumpulan::factory()->create([
+        'tim_id' => $timSaya->id,
+        'tahap_lomba_id' => $tahap->id,
+        'skor' => 87.50,
+        'submitted_at' => now(),
+        'peringkat' => 1,
+        'status_kelulusan' => 'lolos',
+    ]);
+    Pengumuman::factory()->lengkap()->create(['tahap_lomba_id' => $tahap->id, 'dipublikasikan_at' => now()]);
+
+    $this->actingAs($user)->get('/peserta/pengumuman')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Peserta/Pengumuman/Index')
+            ->has('pengumuman.data', 1)
+            ->has('pengumuman.data.0.lolos', 1)
+            ->where('pengumuman.data.0.lolos.0.nama_tim', $timSaya->nama_tim)
+            ->where('pengumuman.data.0.lolos.0.skor', '87.50')
+        );
+});
+
 it('panitia mendapat 403 dan guest di-redirect dari halaman pengumuman peserta', function () {
     $this->get('/peserta/pengumuman')->assertRedirect();
 

@@ -189,6 +189,7 @@ const podium = computed(() => {
                   </td>
                   <td class="px-2 py-3.5 sm:px-4">
                     <span v-if="preview && team.skor_contoh != null" class="font-semibold text-[#5b21d6]">{{ team.skor_contoh }}</span>
+                    <span v-else-if="!preview && team.skor != null" class="font-semibold text-[#5b21d6]">{{ team.skor }}</span>
                     <span v-else aria-label="Skor belum tersedia">—</span>
                   </td>
                   <td class="px-2 py-3.5 sm:px-4">
@@ -199,9 +200,6 @@ const podium = computed(() => {
             </table>
           </div>
 
-          <p v-if="!preview && active.lolos.length" class="mt-4 text-xs text-slate-600">
-            Skor akhir belum tersedia di halaman ini.
-          </p>
         </section>
 
         <section aria-labelledby="podium-title" class="rounded-[16px] bg-white p-5 sm:p-8">
