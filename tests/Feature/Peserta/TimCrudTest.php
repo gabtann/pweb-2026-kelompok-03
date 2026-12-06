@@ -442,6 +442,33 @@ it('berkas hanya bisa dibuka pemilik tim dan panitia', function () {
     $this->actingAs($user)->get("/berkas/tim/{$tim->id}/bukti_bayar")->assertNotFound(); // belum diunggah
 });
 
+it('berkas yang diunggah peserta dapat diunduh panitia dari disk privat', function () {
+    $event = eventBuka();
+    $user = pesertaTim();
+
+    $this->actingAs($user)
+        ->post(urlDaftar($event), dataDaftar())
+        ->assertRedirect(route('peserta.tim.index'))
+        ->assertSessionHas('success');
+
+    $tim = Tim::firstOrFail();
+
+    Storage::disk('local')->assertExists($tim->file_ktm);
+    Storage::disk('local')->assertExists($tim->file_pakta);
+
+    $panitia = User::factory()->panitia()->create();
+
+    $this->actingAs($panitia)
+        ->get("/panitia/tim/{$tim->id}/berkas/ktm")
+        ->assertOk()
+        ->assertDownload();
+
+    $this->actingAs($panitia)
+        ->get("/panitia/tim/{$tim->id}/berkas/pakta")
+        ->assertOk()
+        ->assertDownload();
+});
+
 it('guest tidak bisa membuka berkas', function () {
     $tim = timDenganBerkas(pesertaTim(), eventBuka());
 
