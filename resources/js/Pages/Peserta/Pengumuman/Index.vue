@@ -71,9 +71,14 @@ const links = computed(() => [
 ].filter((link) => link.href));
 
 const personalResult = computed(() => resultStatuses[active.value?.hasil_saya?.status_kelulusan]);
-const podium = computed(() => props.preview
-  ? [2, 1, 3].flatMap((position) => props.previewPodium.filter((team) => team.peringkat === position))
-  : []);
+const podium = computed(() => {
+  if (props.preview) {
+    return [2, 1, 3].flatMap((position) => props.previewPodium.filter((team) => team.peringkat === position));
+  }
+
+  const topThree = (active.value?.lolos ?? []).filter((team) => [1, 2, 3].includes(team.peringkat));
+  return [2, 1, 3].flatMap((position) => topThree.filter((team) => team.peringkat === position));
+});
 </script>
 
 <template>
