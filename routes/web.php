@@ -10,7 +10,7 @@ use App\Http\Controllers\Panitia\TimBerkasController;
 use App\Http\Controllers\Panitia\TimController;
 use App\Http\Controllers\Peserta\EventController as PesertaEventController;
 use App\Http\Controllers\Peserta\PengumumanController as PesertaPengumumanController;
-use App\Http\Controllers\Peserta\TimController;
+use App\Http\Controllers\Peserta\TimController as PesertaTimController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -72,13 +72,13 @@ Route::prefix('peserta')->name('peserta.')->middleware(['auth', 'role:peserta'])
     Route::get('/event', [PesertaEventController::class, 'index'])
         ->name('event.index');
 
-    Route::get('/event/{event}/daftar', [TimController::class, 'create'])
+    Route::get('/event/{event}/daftar', [PesertaTimController::class, 'create'])
         ->name('tim.create');
 
-    Route::post('/event/{event}/daftar', [TimController::class, 'store'])
+    Route::post('/event/{event}/daftar', [PesertaTimController::class, 'store'])
         ->name('tim.store');
 
-    Route::resource('tim', TimController::class)
+    Route::resource('tim', PesertaTimController::class)
         ->only(['index', 'edit', 'update', 'destroy']);
 
     Route::get('/pengumuman', [PesertaPengumumanController::class, 'index'])
