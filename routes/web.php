@@ -12,6 +12,7 @@ use App\Http\Controllers\Peserta\PengumumanController as PesertaPengumumanContro
 use App\Http\Controllers\Peserta\TimController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Route::get('/', function () {
     return view('welcome');
@@ -62,6 +63,9 @@ Route::prefix('peserta')->name('peserta.')->middleware(['auth', 'role:peserta'])
 
     Route::get('/event', [PesertaEventController::class, 'index'])
         ->name('event.index');
+
+    Route::get('/event/{event}', [PesertaEventController::class, 'show'])
+        ->name('event.show');
 
     Route::get('/event/{event}/daftar', [TimController::class, 'create'])
         ->name('tim.create');
