@@ -1,5 +1,6 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import { usePage } from '@inertiajs/vue3';
 import SectionHeader from '@/Components/Landing/SectionHeader.vue';
 import { useScrollReveal } from '@/composables/useScrollReveal.js';
 import logoUiux from '@/assets/landing/uiux.png';
@@ -7,6 +8,13 @@ import logoIct from '@/assets/landing/ict.png';
 import logoSwd from '@/assets/landing/swd.png';
 
 const { targetRef, isRevealed } = useScrollReveal();
+const page = usePage();
+const exploreUrl = computed(() => {
+  const role = page.props.auth?.user?.role;
+  if (role === 'panitia') return '/panitia/event';
+  if (role === 'peserta') return '/peserta/event';
+  return '/register';
+});
 
 const competitions = [
   {
@@ -158,7 +166,7 @@ const goToSlide = (index) => {
             <!-- CTA Button -->
             <div>
               <a
-                href="/register"
+                :href="exploreUrl"
                 class="inline-flex items-center gap-2 px-8 py-3 rounded-full font-display font-bold text-sm text-white bg-gradient-to-r from-[#D92662] via-[#E63956] to-[#FA5575] hover:brightness-110 shadow-lg shadow-pink-600/40 hover:scale-105 active:scale-95 transition-all ring-1 ring-white/25"
               >
                 <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">

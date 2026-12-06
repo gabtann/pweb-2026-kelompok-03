@@ -1,7 +1,9 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue';
+import { usePage } from '@inertiajs/vue3';
 import iterateLogo from '@/assets/landing/iterate-logo.png';
 
+const page = usePage();
 const isScrolled = ref(false);
 const isMobileMenuOpen = ref(false);
 const activeSection = ref('#home');
@@ -152,7 +154,7 @@ const toggleMobileMenu = () => {
         <!-- Right Action Button: Masuk -->
         <div class="hidden md:flex items-center gap-4">
           <a
-            href="/login"
+            :href="page.props.auth?.user ? '/dashboard' : '/login'"
             class="inline-flex items-center justify-center border-2 font-bold transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-xs active:scale-95 rounded-full"
             :class="[
               isScrolled
@@ -160,7 +162,7 @@ const toggleMobileMenu = () => {
                 : 'px-6 py-2 text-sm border-[#5E17EB] text-[#5E17EB] hover:bg-[#5E17EB] hover:text-white hover:shadow-md hover:shadow-purple-500/20'
             ]"
           >
-            Masuk
+            {{ page.props.auth?.user ? 'Dashboard' : 'Masuk' }}
           </a>
         </div>
 
@@ -209,11 +211,11 @@ const toggleMobileMenu = () => {
         </a>
         <div class="pt-3 border-t border-slate-100">
           <a
-            href="/login"
+            :href="page.props.auth?.user ? '/dashboard' : '/login'"
             @click="isMobileMenuOpen = false"
             class="block w-full text-center px-4 py-2.5 rounded-full border-2 border-[#5E17EB] text-sm font-bold text-[#5E17EB] hover:bg-[#5E17EB] hover:text-white transition-all shadow-xs"
           >
-            Masuk
+            {{ page.props.auth?.user ? 'Dashboard' : 'Masuk' }}
           </a>
         </div>
       </div>

@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Pengumpulan;
 use App\Models\Tim;
 use App\Services\BerkasPendaftaran;
-use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TimBerkasController extends Controller
@@ -37,11 +36,12 @@ class TimBerkasController extends Controller
         abort_unless($pengumpulan->tim_id === $tim->id, 404);
 
         $path = $pengumpulan->file_submission;
-        abort_unless(is_string($path) && $path !== '' && Storage::disk(self::DISK)->exists($path), 404);
+        $disk = BerkasPendaftaran::locate($path);
+        abort_if($disk === null, 404);
 
         $nama = 'submission-'.$tim->kode_tim.'-'.basename($path);
 
-        return Storage::disk(self::DISK)->download($path, $nama);
+        return $disk->download($path, $nama, ['Content-Type' => 'application/octet-stream']);
     }
 
     private function kolomBerkas(string $jenis): ?string

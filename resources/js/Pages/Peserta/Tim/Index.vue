@@ -5,6 +5,7 @@ import PublicLayout from '../../../Layouts/PublicLayout.vue';
 import Alert from '../../../Components/UI/Alert.vue';
 import Badge from '../../../Components/UI/Badge.vue';
 import Pagination from '../../../Components/UI/Pagination.vue';
+import PengumpulanTahap from './Partials/PengumpulanTahap.vue';
 import { formatTanggal } from '../../../Composables/format.js';
 
 const props = defineProps({
@@ -199,6 +200,24 @@ function logout() {
               </div>
             </details>
           </article>
+
+          <section
+            v-if="!preview && team.status_verifikasi === 'disetujui'"
+            class="space-y-3 rounded-[10px] bg-white p-5 sm:p-7"
+          >
+            <h2 class="font-semibold text-slate-900">Pengumpulan berkas lomba</h2>
+            <template v-if="team.tahapan?.length">
+              <PengumpulanTahap
+                v-for="tahap in team.tahapan"
+                :key="tahap.id"
+                :tahap="tahap"
+              />
+              <Link :href="announcementsUrl" class="inline-flex text-sm font-semibold text-purple-700 underline">
+                Lihat pengumuman
+              </Link>
+            </template>
+            <p v-else class="text-sm text-slate-600">Panitia belum menambahkan tahap pengumpulan untuk event ini.</p>
+          </section>
 
           <div v-if="team.catatan_verifikasi" class="rounded-[10px] border border-dashed border-purple-300 bg-white px-5 py-4 text-sm">
             <p class="font-semibold text-slate-800">Catatan verifikasi</p>
