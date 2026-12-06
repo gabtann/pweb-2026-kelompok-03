@@ -26,7 +26,7 @@ class StoreEventRequest extends FormRequest
             'nama_event' => ['required', 'string', 'max:150'], // kolom DB string(150)
             'tema' => ['required', 'string', 'max:150'],
             'deskripsi' => ['required', 'string'],
-            'gambar_pendukung' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'gambar_pendukung' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:max_width=6000,max_height=6000'],
             'link_guidebook' => ['required', 'url:http,https', 'max:255'], // tolak javascript:, data:, dll.
             'syarat_ketentuan' => ['required', 'string'],
             'registrasi_mulai' => ['required', 'date'],
