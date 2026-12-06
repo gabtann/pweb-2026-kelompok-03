@@ -235,6 +235,71 @@ it('store menolak berkas dengan tipe atau ukuran tidak valid', function () {
         ->and(Storage::disk('local')->allFiles())->toBeEmpty();
 });
 
+it('store menolak pdf yang isinya bukan pdf', function () {
+    $event = eventBuka();
+    $user = pesertaTim();
+
+    $this->actingAs($user)->post(urlDaftar($event), dataDaftar([
+        'file_ktm' => $this->uploadNyata('ktm.pdf', '<?php echo "halo"; ?>'),
+        'file_pakta' => $this->uploadNyata('pakta.pdf', 'teks biasa tanpa header pdf'),
+    ]))->assertSessionHasErrors(['file_ktm', 'file_pakta']);
+
+    expect(Tim::count())->toBe(0)
+        ->and(Storage::disk('local')->allFiles())->toBeEmpty();
+});
+
+it('store menolak jpg yang isinya teks, bukan gambar', function () {
+    $event = eventBuka();
+    $user = pesertaTim();
+
+    $this->actingAs($user)->post(urlDaftar($event), dataDaftar([
+        'file_ktm' => $this->uploadNyata('ktm.jpg', 'ini bukan gambar sama sekali'),
+    ]))->assertSessionHasErrors('file_ktm');
+
+    expect(Tim::count())->toBe(0);
+});
+
+it('store menerima gambar yang benar-benar valid', function () {
+    $event = eventBuka();
+    $user = pesertaTim();
+
+    $this->actingAs($user)->post(urlDaftar($event), dataDaftar([
+        'file_ktm' => $this->uploadNyata('ktm.png', $this->pngNyata(2, 2)),
+        'file_pakta' => $this->uploadNyata('pakta.png', $this->pngNyata(1, 1)),
+    ]))->assertRedirect(route('peserta.tim.index'))
+        ->assertSessionHasNoErrors();
+
+    $tim = Tim::firstOrFail();
+
+    Storage::disk('local')->assertExists($tim->file_ktm);
+    Storage::disk('local')->assertExists($tim->file_pakta);
+});
+
+it('store menolak gambar yang rusak walau header mime-nya gambar', function () {
+    $event = eventBuka();
+    $user = pesertaTim();
+
+    // Header JPEG valid agar lolos mimes, tetapi isi tidak bisa didekode.
+    $rusak = "\xFF\xD8\xFF\xE0".str_repeat('x', 32);
+
+    $this->actingAs($user)->post(urlDaftar($event), dataDaftar([
+        'file_ktm' => $this->uploadNyata('ktm.jpg', $rusak),
+    ]))->assertSessionHasErrors('file_ktm');
+
+    expect(Tim::count())->toBe(0);
+});
+
+it('store menolak gambar yang dimensinya melebihi 6000 piksel', function () {
+    $event = eventBuka();
+    $user = pesertaTim();
+
+    $this->actingAs($user)->post(urlDaftar($event), dataDaftar([
+        'file_ktm' => $this->uploadNyata('ktm.png', $this->pngNyata(6001, 1)),
+    ]))->assertSessionHasErrors('file_ktm');
+
+    expect(Tim::count())->toBe(0);
+});
+
 it('store menolak jumlah anggota di luar batas event', function () {
     $event = eventBuka(); // total 2 sampai 3, jadi anggota di luar ketua 1 sampai 2
     $user = pesertaTim();
@@ -363,6 +428,26 @@ it('update mengubah data tim, mengganti anggota, dan mengganti berkas lama', fun
     Storage::disk('local')->assertMissing($ktmLama);
     Storage::disk('local')->assertExists($tim->file_ktm);
     Storage::disk('local')->assertExists($tim->file_pakta); // tidak diganti, tetap ada
+});
+
+it('update dengan berkas tidak valid ditolak dan tidak mengganti berkas lama', function () {
+    $event = eventBuka();
+    $user = pesertaTim();
+    $tim = timDenganBerkas($user, $event);
+    $ktmLama = $tim->file_ktm;
+
+    $this->actingAs($user)->put("/peserta/tim/{$tim->id}", [
+        'nama_tim' => 'Nama Baru',
+        'asal_perguruan_tinggi' => $tim->asal_perguruan_tinggi,
+        'nim_ketua' => $tim->nim_ketua,
+        'file_ktm' => $this->uploadNyata('ktm.jpg', 'ini bukan gambar'),
+        'anggota' => [['nama_lengkap' => 'Budi', 'nim' => 'H071240023']],
+    ])->assertSessionHasErrors('file_ktm');
+
+    expect($tim->fresh()->file_ktm)->toBe($ktmLama)
+        ->and($tim->fresh()->nama_tim)->not->toBe('Nama Baru');
+
+    Storage::disk('local')->assertExists($ktmLama);
 });
 
 it('update menolak NIM yang dipakai tim lain', function () {
