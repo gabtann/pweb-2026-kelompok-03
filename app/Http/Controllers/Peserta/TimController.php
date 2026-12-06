@@ -7,6 +7,7 @@ use App\Http\Requests\Peserta\StoreTimRequest;
 use App\Http\Requests\Peserta\UpdateTimRequest;
 use App\Models\AnggotaTim;
 use App\Models\Event;
+use App\Models\TahapLomba;
 use App\Models\Tim;
 use App\Models\User;
 use App\Services\BerkasPendaftaran;
@@ -31,7 +32,7 @@ class TimController extends Controller
     {
         $tim = Tim::query()
             ->where('ketua_id', $request->user()->id)
-            ->with(['event', 'anggota'])
+            ->with(['event' => fn ($query) => $query->withTrashed(), 'event.tahapLomba.pengumuman', 'anggota', 'pengumpulan'])
             ->latest('id')
             ->paginate(10)
             ->through(fn (Tim $t) => [
@@ -45,7 +46,8 @@ class TimController extends Controller
                 'jumlah_anggota_total' => $t->anggota->count() + 1,
                 'anggota' => $this->daftarAnggota($t),
                 'berkas' => $this->tautanBerkas($t),
-                'dapat_diubah' => $this->dapatDiubah($t),
+                'dapat_diubah' => ! $t->event->trashed() && $this->dapatDiubah($t),
+                'tahapan' => $t->isDisetujui() ? $this->ringkasTahapan($t) : [],
                 'event' => [
                     'id' => $t->event->id,
                     'nama_event' => $t->event->nama_event,
@@ -57,6 +59,36 @@ class TimController extends Controller
             ]);
 
         return Inertia::render('Peserta/Tim/Index', ['tim' => $tim]);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function ringkasTahapan(Tim $tim): array
+    {
+        $pengumpulan = $tim->pengumpulan->keyBy('tahap_lomba_id');
+
+        return $tim->event->tahapLomba->map(function (TahapLomba $tahap) use ($tim, $pengumpulan) {
+            $berkas = $pengumpulan->get($tahap->id);
+            $pesan = $tim->event->trashed()
+                ? 'Event ini sudah diarsipkan.'
+                : $tahap->pesanPengumpulan($tim);
+
+            return [
+                'id' => $tahap->id,
+                'nomor_tahap' => $tahap->nomor_tahap,
+                'nama_tahap' => $tahap->nama_tahap,
+                'jenis_berkas' => $tahap->jenis_berkas,
+                'batas_mulai' => $tahap->batas_mulai->toIso8601String(),
+                'batas_akhir' => $tahap->batas_akhir->toIso8601String(),
+                'dikumpulkan_pada' => $berkas?->submitted_at->toIso8601String(),
+                'pesan' => $pesan,
+                'upload_url' => ! $berkas && $pesan === null
+                    ? route('peserta.tim.pengumpulan.store', ['tim' => $tim, 'tahap' => $tahap])
+                    : null,
+                'download_url' => $berkas
+                    ? route('peserta.tim.pengumpulan.file', ['tim' => $tim, 'pengumpulan' => $berkas])
+                    : null,
+            ];
+        })->all();
     }
 
     public function create(Request $request, Event $event): Response|RedirectResponse
