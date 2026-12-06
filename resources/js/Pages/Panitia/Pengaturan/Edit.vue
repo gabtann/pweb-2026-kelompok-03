@@ -29,6 +29,20 @@ const submit = () => {
     .post('/panitia/pengaturan', {
       forceFormData: true,
       preserveScroll: true,
+      onSuccess: () => {
+        form.defaults({
+          nama_aplikasi: props.settings?.nama_aplikasi ?? '',
+          deskripsi_aplikasi: props.settings?.deskripsi_aplikasi ?? '',
+          logo: null,
+          email_pengelola: props.settings?.email_pengelola ?? '',
+          nomor_whatsapp: props.settings?.nomor_whatsapp ?? '',
+          informasi_kontak: props.settings?.informasi_kontak ?? '',
+          tentang_aplikasi: props.settings?.tentang_aplikasi ?? '',
+          syarat_ketentuan: props.settings?.syarat_ketentuan ?? '',
+          kebijakan_privasi: props.settings?.kebijakan_privasi ?? '',
+        });
+        form.logo = null;
+      },
     });
 };
 </script>

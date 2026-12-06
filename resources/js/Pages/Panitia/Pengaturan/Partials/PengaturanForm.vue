@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import Input from '../../../../Components/UI/Input.vue';
 import Textarea from '../../../../Components/UI/Textarea.vue';
 import Button from '../../../../Components/UI/Button.vue';
+import Alert from '../../../../Components/UI/Alert.vue';
 
 const props = defineProps({
   form: { type: Object, required: true },
@@ -37,6 +38,7 @@ onBeforeUnmount(() => {
 });
 
 const previewLogoUrl = computed(() => objectUrl.value || props.logoUrl || null);
+const hasValidationErrors = computed(() => Object.keys(props.form.errors ?? {}).length > 0);
 
 const handleReset = () => {
   if (props.resetAction) {
@@ -53,6 +55,7 @@ const handleReset = () => {
 
 <template>
   <form
+    novalidate
     class="bg-white rounded-2xl border border-slate-100 shadow-2xs p-6 sm:p-8 space-y-8"
     @submit.prevent="$emit('submit')"
   >
@@ -202,6 +205,10 @@ const handleReset = () => {
     </section>
 
     <!-- Action Bar -->
+    <Alert v-if="hasValidationErrors" type="danger">
+      Perubahan belum dapat disimpan. Periksa kembali kolom yang bertanda merah di atas.
+    </Alert>
+
     <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-4 border-t border-slate-100">
       <Button
         variant="outline"

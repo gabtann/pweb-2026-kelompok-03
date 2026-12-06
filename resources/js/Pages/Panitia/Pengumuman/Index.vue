@@ -105,6 +105,7 @@ const confirmDelete = () => {
             label="Filter Event"
             placeholder="Semua Event"
             :options="events"
+            allow-empty
           />
         </div>
 
@@ -114,6 +115,7 @@ const confirmDelete = () => {
             label="Status"
             placeholder="Semua Status"
             :options="statusOptions"
+            allow-empty
           />
         </div>
 
