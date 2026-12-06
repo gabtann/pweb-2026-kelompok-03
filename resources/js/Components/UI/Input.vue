@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 const props = defineProps({
   modelValue: {
@@ -101,6 +101,18 @@ const triggerFileInput = () => {
     fileInputRef.value.click();
   }
 };
+
+watch(
+  () => props.modelValue,
+  (val) => {
+    if (props.type === 'file' && !val) {
+      selectedFileName.value = '';
+      if (fileInputRef.value) {
+        fileInputRef.value.value = '';
+      }
+    }
+  }
+);
 </script>
 
 <template>
