@@ -15,6 +15,7 @@ const props = defineProps({
 
 const page = usePage();
 const isLoading = ref(false);
+const cancellingId = ref(null);
 const navigationNotice = ref('');
 const allEventsUrl = '/peserta/event';
 const myEventsUrl = '/peserta/tim';
@@ -53,46 +54,23 @@ function changePage(pageNumber) {
   });
 }
 
-function navigate(item) {
-  if (item.id === 'my-events') return;
+function cancelRegistration(team) {
+  if (cancellingId.value !== null || !window.confirm('Batalkan pendaftaran ' + team.nama_tim + '?')) return;
 
-  if (props.preview && item.id === 'competitions') {
-    window.location.assign(listUrl.value);
-    return;
-  }
-
-  const routes = {
-    competitions: allEventsUrl,
-    announcements: announcementsUrl,
-  };
-  if (!props.preview && routes[item.id]) {
-    router.visit(routes[item.id]);
-    return;
-  }
-
-  navigationNotice.value = props.preview
-    ? 'Preview ini khusus untuk halaman My Events.'
-    : 'Halaman profil belum tersedia.';
+  router.delete(myEventsUrl + '/' + team.id, {
+    preserveScroll: true,
+    onStart: () => { cancellingId.value = team.id; },
+    onFinish: () => { cancellingId.value = null; },
+  });
 }
 
-async function logout() {
-  if (props.preview) {
-    navigationNotice.value = 'Preview ini tidak memakai sesi akun.';
-    return;
-  }
+function navigate(item) {
+  if (item.id === 'competitions') window.location.assign(listUrl.value);
+  else if (item.id !== 'my-events') navigationNotice.value = 'Preview ini khusus untuk halaman My Events.';
+}
 
-  const token = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/)?.[1];
-  try {
-    const response = await fetch('/logout', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: token ? { 'X-XSRF-TOKEN': decodeURIComponent(token) } : {},
-    });
-    if (!response.ok) throw new Error('Logout gagal');
-    window.location.assign('/login');
-  } catch {
-    navigationNotice.value = 'Tidak bisa keluar dari akun. Muat ulang halaman, lalu coba lagi.';
-  }
+function logout() {
+  navigationNotice.value = 'Preview ini tidak memakai sesi akun.';
 }
 </script>
 
@@ -205,6 +183,20 @@ async function logout() {
                   </template>
                 </ul>
               </section>
+
+              <div v-if="!preview && team.dapat_diubah" class="mt-5 flex flex-wrap gap-3 text-sm">
+                <Link :href="myEventsUrl + '/' + team.id + '/edit'" class="font-semibold text-[#5b21d6] underline">
+                  Edit data tim
+                </Link>
+                <button
+                  type="button"
+                  :disabled="cancellingId !== null"
+                  class="font-semibold text-rose-700 underline disabled:opacity-60"
+                  @click="cancelRegistration(team)"
+                >
+                  {{ cancellingId === team.id ? 'Membatalkan…' : 'Batalkan pendaftaran' }}
+                </button>
+              </div>
             </details>
           </article>
 

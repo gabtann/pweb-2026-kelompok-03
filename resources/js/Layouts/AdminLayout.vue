@@ -12,6 +12,10 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  pendingTeams: {
+    type: Number,
+    default: null,
+  },
   currentRoute: {
     type: String,
     default: 'dashboard',
@@ -60,6 +64,7 @@ const handleNavigate = (item) => {
       <AdminNavbar
         :title="title"
         :subtitle="subtitle"
+        :pending-teams="pendingTeams"
         :user="user"
         @toggle-sidebar="isSidebarOpen = !isSidebarOpen"
         @navigate="handleNavigate"

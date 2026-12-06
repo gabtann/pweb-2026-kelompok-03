@@ -10,15 +10,13 @@ use App\Models\TahapLomba;
 use App\Models\Tim;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use App\Services\BerkasPendaftaran;
 use Inertia\Inertia;
 use Inertia\Response;
 use InvalidArgumentException;
 
 class TimController extends Controller
 {
-    private const DISK = 'public';
-
     public function index(Request $request): Response
     {
         $jenis = $request->query('jenis');
@@ -209,7 +207,7 @@ class TimController extends Controller
         ];
 
         return array_map(function (array $item) use ($tim) {
-            $ada = filled($item['path']) && Storage::disk(self::DISK)->exists($item['path']);
+            $ada = BerkasPendaftaran::locate($item['path']) !== null;
 
             return [
                 'jenis' => $item['jenis'],

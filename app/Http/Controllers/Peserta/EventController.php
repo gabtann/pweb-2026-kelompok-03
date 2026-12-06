@@ -25,9 +25,6 @@ class EventController extends Controller
 
         $sekarang = now();
 
-        /** @var \Illuminate\Filesystem\FilesystemAdapter $storage */
-        $storage = Storage::disk('public');
-
         $events = Event::query()
             ->jenis($jenis)
             ->urutJenis()
@@ -41,7 +38,7 @@ class EventController extends Controller
                 'label_jenis_lomba' => $event->label_jenis_lomba,
                 'tema' => $event->tema,
                 'gambar_url' => $event->gambar_pendukung
-                    ? $storage->url($event->gambar_pendukung)
+                    ? Storage::disk('public')->url($event->gambar_pendukung)
                     : null,
                 'registrasi_mulai' => $event->registrasi_mulai->toIso8601String(),
                 'registrasi_selesai' => $event->registrasi_selesai->toIso8601String(),

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BerkasTimController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Panitia\AkunController;
 use App\Http\Controllers\Panitia\AppSettingController;
 use App\Http\Controllers\Panitia\EventController;
@@ -20,12 +21,16 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', function () {
-    return view('welcome');
-});
-
-Route::get('/landing', function () {
-    return view('welcome');
+    return Inertia::render('LandingPage', [
+        'guidebooks' => Event::query()
+            ->whereNotNull('link_guidebook')
+            ->urutJenis()
+            ->orderBy('id')
+            ->get(['id', 'nama_event', 'link_guidebook']),
+    ]);
 })->name('landing');
+
+Route::redirect('/landing', '/');
 
 Route::get('/showcase', function () {
     return view('welcome');
@@ -41,6 +46,8 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
+
+Route::get('/profile', [ProfileController::class, 'redirectToProfile'])->middleware('auth');
 
 Route::get('/dashboard', function () {
     /** @var \App\Models\User $user */
@@ -92,6 +99,8 @@ Route::prefix('panitia')->name('panitia.')->middleware(['auth', 'role:panitia'])
 
     Route::get('pengaturan', [AppSettingController::class, 'edit'])->name('pengaturan.edit');
     Route::put('pengaturan', [AppSettingController::class, 'update'])->name('pengaturan.update');
+    Route::get('/profil', [ProfileController::class, 'edit'])->name('profil.edit');
+    Route::patch('/profil', [ProfileController::class, 'update'])->name('profil.update');
 
     Route::post('pengumuman/{pengumuman}/publikasi', [PengumumanController::class, 'publikasi'])
         ->name('pengumuman.publikasi');
@@ -100,7 +109,9 @@ Route::prefix('panitia')->name('panitia.')->middleware(['auth', 'role:panitia'])
 });
 
 Route::prefix('peserta')->name('peserta.')->middleware(['auth', 'role:peserta'])->group(function () {
-    Route::view('/dashboard', 'peserta.dashboard')->name('dashboard');
+    Route::get('/dashboard', fn () => Inertia::render('Peserta/Dashboard'))->name('dashboard');
+    Route::get('/profil', [ProfileController::class, 'edit'])->name('profil.edit');
+    Route::patch('/profil', [ProfileController::class, 'update'])->name('profil.update');
 
     Route::get('/event', [PesertaEventController::class, 'index'])
         ->name('event.index');

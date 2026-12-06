@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Panitia;
 use App\Http\Controllers\Controller;
 use App\Models\Pengumpulan;
 use App\Models\Tim;
+use App\Services\BerkasPendaftaran;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -21,9 +22,10 @@ class TimBerkasController extends Controller
         abort_unless($kolom !== null, 404);
 
         $path = $tim->{$kolom};
-        abort_unless(is_string($path) && $path !== '' && Storage::disk(self::DISK)->exists($path), 404);
+        $disk = BerkasPendaftaran::locate($path);
+        abort_if($disk === null, 404);
 
-        return Storage::disk(self::DISK)->download($path, $this->namaUnduhan($tim, $jenis, $path));
+        return $disk->download($path, $this->namaUnduhan($tim, $jenis, $path));
     }
 
     /**

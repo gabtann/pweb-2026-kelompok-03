@@ -3,6 +3,7 @@ import { createApp, h } from 'vue';
 import { createInertiaApp } from '@inertiajs/vue3';
 import AuthForm from './Components/Auth/AuthForm.vue';
 import ComponentShowcase from './Components/UI/ComponentShowcase.vue';
+import LandingPage from './Pages/LandingPage.vue';
 
 const authEl = document.getElementById('auth-app');
 
@@ -45,9 +46,7 @@ if (appEl) {
             // Standalone preview for Jobdesk 1 Reusable Components Showcase
             createApp(ComponentShowcase).mount(appEl);
         } else {
-            import('./Pages/LandingPage.vue').then((module) => {
-                createApp(module.default).mount(appEl);
-            });
+            createApp(LandingPage).mount(appEl);
         }
     }
 }
