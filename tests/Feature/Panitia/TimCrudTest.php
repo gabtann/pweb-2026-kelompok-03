@@ -15,7 +15,7 @@ uses(TestCase::class, RefreshDatabase::class);
 
 beforeEach(function () {
     $this->withoutVite();
-    Storage::fake('public');
+    Storage::fake('local');
 });
 
 function adminTim(): User
@@ -160,8 +160,8 @@ it('panitia dapat melihat detail tim, anggota, berkas, dan progress', function (
         'tahap_lomba_id' => $tahap1->id,
         'file_submission' => 'submission/proposal.pdf',
     ]);
-    Storage::disk('public')->put('berkas/ktm.pdf', 'ktm');
-    Storage::disk('public')->put('berkas/pakta.pdf', 'pakta');
+    Storage::disk('local')->put('berkas/ktm.pdf', 'ktm');
+    Storage::disk('local')->put('berkas/pakta.pdf', 'pakta');
 
     $this->actingAs(adminTim())->get("/panitia/tim/{$tim->id}")
         ->assertOk()
@@ -175,8 +175,13 @@ it('panitia dapat melihat detail tim, anggota, berkas, dan progress', function (
             ->has('berkasPendaftaran', 3)
             ->where('berkasPendaftaran.0.jenis', 'ktm')
             ->where('berkasPendaftaran.0.ada', true)
+            ->whereNot('berkasPendaftaran.0.url', null)
+            ->where('berkasPendaftaran.1.jenis', 'pakta')
+            ->where('berkasPendaftaran.1.ada', true)
+            ->whereNot('berkasPendaftaran.1.url', null)
             ->where('berkasPendaftaran.2.jenis', 'bukti_bayar')
             ->where('berkasPendaftaran.2.ada', false)
+            ->where('berkasPendaftaran.2.url', null)
             ->has('progressTahap', 2)
             ->where('progressTahap.0.sudah_kumpul', true)
             ->where('progressTahap.1.sudah_kumpul', false));
@@ -269,9 +274,9 @@ it('panitia dapat download ktm, pakta, dan bukti bayar', function () {
         'file_pakta' => 'berkas/tim-pakta.pdf',
         'file_bukti_bayar' => 'berkas/tim-bukti.pdf',
     ]);
-    Storage::disk('public')->put('berkas/tim-ktm.pdf', 'isi-ktm');
-    Storage::disk('public')->put('berkas/tim-pakta.pdf', 'isi-pakta');
-    Storage::disk('public')->put('berkas/tim-bukti.pdf', 'isi-bukti');
+    Storage::disk('local')->put('berkas/tim-ktm.pdf', 'isi-ktm');
+    Storage::disk('local')->put('berkas/tim-pakta.pdf', 'isi-pakta');
+    Storage::disk('local')->put('berkas/tim-bukti.pdf', 'isi-bukti');
 
     $admin = adminTim();
 
@@ -312,7 +317,7 @@ it('download submission hanya bisa untuk pengumpulan milik tim terkait', functio
         'tahap_lomba_id' => TahapLomba::factory()->pdf()->create(['event_id' => $timB->event_id])->id,
         'file_submission' => 'submission/b.pdf',
     ]);
-    Storage::disk('public')->put('submission/b.pdf', 'isi');
+    Storage::disk('local')->put('submission/b.pdf', 'isi');
 
     // Coba akses pengumpulan milik tim B lewat URL tim A => harus 404 (anti-IDOR)
     $this->actingAs(adminTim())
@@ -327,7 +332,7 @@ it('panitia dapat download submission milik tim dan 404 bila file tidak ada', fu
         'tahap_lomba_id' => TahapLomba::factory()->pdf()->create(['event_id' => $tim->event_id])->id,
         'file_submission' => 'submission/ada.pdf',
     ]);
-    Storage::disk('public')->put('submission/ada.pdf', 'isi-submission');
+    Storage::disk('local')->put('submission/ada.pdf', 'isi-submission');
 
     $admin = adminTim();
     $this->actingAs($admin)
