@@ -65,6 +65,7 @@ class PengumumanController extends Controller
                         'peringkat' => $l->peringkat,
                         'nama_tim' => $l->tim->nama_tim,
                         'asal_perguruan_tinggi' => $l->tim->asal_perguruan_tinggi,
+                        'skor' => $l->skor,
                     ])
                     ->values()
                     ->all(),
