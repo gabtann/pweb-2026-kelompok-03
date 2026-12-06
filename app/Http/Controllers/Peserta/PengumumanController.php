@@ -23,10 +23,15 @@ class PengumumanController extends Controller
         $eventIds = Tim::query()->where('ketua_id', $user->id)->pluck('event_id');
 
         $pengumuman = Pengumuman::query()
-            ->whereNotNull('dipublikasikan_at')
-            ->whereHas('tahapLomba', fn ($q) => $q->whereIn('event_id', $eventIds))
+            ->select('pengumuman.*')
+            ->join('tahap_lomba', 'tahap_lomba.id', '=', 'pengumuman.tahap_lomba_id')
+            ->join('event', 'event.id', '=', 'tahap_lomba.event_id')
+            ->whereNotNull('pengumuman.dipublikasikan_at')
+            ->whereIn('tahap_lomba.event_id', $eventIds)
             ->with('tahapLomba.event')
-            ->orderByDesc('dipublikasikan_at')
+            ->orderByDesc('event.waktu_mulai')
+            ->orderByDesc('tahap_lomba.nomor_tahap')
+            ->orderByDesc('pengumuman.dipublikasikan_at')
             ->orderByDesc('pengumuman.id')
             ->paginate(10);
 
