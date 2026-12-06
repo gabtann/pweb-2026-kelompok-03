@@ -78,40 +78,12 @@ async function showDetails(event) {
 }
 
 function navigate(item) {
-  if (item.id === 'competitions') {
-    visitEvents('');
-    return;
-  }
-
-  if (!props.preview && item.id === 'my-events') {
-    router.visit('/peserta/tim');
-    return;
-  }
-
-  notice.value = props.preview
-    ? 'Preview ini hanya untuk halaman All Competitions.'
-    : 'Halaman ini belum tersedia.';
+  if (item.id === 'competitions') visitEvents('');
+  else notice.value = 'Preview ini hanya untuk halaman All Competitions.';
 }
 
-async function logout() {
-  if (props.preview) {
-    notice.value = 'Preview ini tidak memakai sesi akun.';
-    return;
-  }
-
-  const token = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/)?.[1];
-  try {
-    const response = await fetch('/logout', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: token ? { 'X-XSRF-TOKEN': decodeURIComponent(token) } : {},
-    });
-
-    if (!response.ok) throw new Error('Logout gagal');
-    window.location.assign('/login');
-  } catch {
-    notice.value = 'Tidak bisa keluar dari akun. Muat ulang halaman, lalu coba lagi.';
-  }
+function logout() {
+  notice.value = 'Preview ini tidak memakai sesi akun.';
 }
 </script>
 

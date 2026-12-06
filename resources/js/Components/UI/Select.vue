@@ -38,6 +38,10 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  allowEmpty: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 defineEmits(['update:modelValue', 'change']);
@@ -84,7 +88,7 @@ const normalizedOptions = computed(() => {
         ]"
         @change="$emit('update:modelValue', $event.target.value); $emit('change', $event.target.value)"
       >
-        <option value="" disabled>{{ placeholder }}</option>
+        <option value="" :disabled="!allowEmpty">{{ placeholder }}</option>
         <option
           v-for="opt in normalizedOptions"
           :key="opt.value"

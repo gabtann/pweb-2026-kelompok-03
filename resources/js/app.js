@@ -1,7 +1,22 @@
 import '../css/app.css';
 import { createApp, h } from 'vue';
 import { createInertiaApp } from '@inertiajs/vue3';
+import AuthForm from './Components/Auth/AuthForm.vue';
 import ComponentShowcase from './Components/UI/ComponentShowcase.vue';
+import LandingPage from './Pages/LandingPage.vue';
+
+const authEl = document.getElementById('auth-app');
+
+if (authEl) {
+    createApp(AuthForm, {
+        mode: authEl.dataset.mode,
+        action: authEl.dataset.action,
+        alternateUrl: authEl.dataset.alternateUrl,
+        csrfToken: authEl.dataset.csrfToken,
+        errors: JSON.parse(authEl.dataset.errors),
+        oldInput: JSON.parse(authEl.dataset.oldInput),
+    }).mount(authEl);
+}
 
 const appEl = document.getElementById('app');
 
@@ -27,13 +42,11 @@ if (appEl) {
         const urlParams = new URLSearchParams(window.location.search);
         const path = window.location.pathname;
 
-        if (urlParams.get('view') === 'landing' || path === '/landing') {
-            import('./Pages/LandingPage.vue').then((module) => {
-                createApp(module.default).mount(appEl);
-            });
-        } else {
+        if (urlParams.get('view') === 'showcase' || path === '/showcase') {
             // Standalone preview for Jobdesk 1 Reusable Components Showcase
             createApp(ComponentShowcase).mount(appEl);
+        } else {
+            createApp(LandingPage).mount(appEl);
         }
     }
 }

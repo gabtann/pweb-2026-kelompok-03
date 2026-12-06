@@ -12,6 +12,10 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  pendingTeams: {
+    type: Number,
+    default: null,
+  },
   currentRoute: {
     type: String,
     default: 'dashboard',
@@ -23,6 +27,14 @@ const props = defineProps({
       role: 'Panitia Admin',
       email: 'james@iterate.id',
     }),
+  },
+  brandName: {
+    type: String,
+    default: 'Iterate 2026',
+  },
+  brandLogoUrl: {
+    type: String,
+    default: null,
   },
 });
 
@@ -40,6 +52,8 @@ const handleNavigate = (item) => {
     <AdminSidebar
       :is-open="isSidebarOpen"
       :current-route="currentRoute"
+      :brand-name="brandName"
+      :brand-logo-url="brandLogoUrl"
       @close="isSidebarOpen = false"
       @navigate="handleNavigate"
     />
@@ -50,8 +64,10 @@ const handleNavigate = (item) => {
       <AdminNavbar
         :title="title"
         :subtitle="subtitle"
+        :pending-teams="pendingTeams"
         :user="user"
         @toggle-sidebar="isSidebarOpen = !isSidebarOpen"
+        @navigate="handleNavigate"
         @logout="$emit('logout')"
       />
 

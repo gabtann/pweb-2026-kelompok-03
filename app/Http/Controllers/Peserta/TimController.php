@@ -9,6 +9,7 @@ use App\Models\AnggotaTim;
 use App\Models\Event;
 use App\Models\Tim;
 use App\Models\User;
+use App\Services\BerkasPendaftaran;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,7 @@ use Throwable;
 class TimController extends Controller
 {
     /** Berkas pribadi disimpan di disk privat (bukan public) dan diakses lewat route berkas.tim. */
-    public const DISK = 'local';
+    public const DISK = BerkasPendaftaran::DISK;
 
     private const BERKAS = ['file_ktm', 'file_pakta', 'file_bukti_bayar'];
 
@@ -109,7 +110,9 @@ class TimController extends Controller
                 $this->simpanAnggota($tim, $anggota);
             });
         } catch (Throwable $e) {
-            Storage::disk(self::DISK)->delete($tersimpan);
+            if ($tersimpan !== []) {
+                Storage::disk(self::DISK)->delete($tersimpan);
+            }
 
             throw $e;
         }
@@ -182,13 +185,17 @@ class TimController extends Controller
                 $this->simpanAnggota($tim, $anggota);
             });
         } catch (Throwable $e) {
-            Storage::disk(self::DISK)->delete($baru);
+            if ($baru !== []) {
+                Storage::disk(self::DISK)->delete($baru);
+            }
 
             throw $e;
         }
 
         // Berkas lama dihapus setelah transaksi berhasil.
-        Storage::disk(self::DISK)->delete($lama);
+        if ($lama !== []) {
+            Storage::disk(self::DISK)->delete($lama);
+        }
 
         return redirect()->route('peserta.tim.index')->with('success', 'Data tim berhasil diperbarui.');
     }
