@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Panitia;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Panitia\StorePengumumanRequest;
+use App\Http\Requests\Panitia\UpdatePengumpulanPenilaianRequest;
 use App\Http\Requests\Panitia\UpdatePengumumanRequest;
 use App\Models\Event;
+use App\Models\Pengumpulan;
 use App\Models\Pengumuman;
 use App\Models\TahapLomba;
+use App\Models\Tim;
 use App\Services\PengumumanService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
@@ -93,28 +96,66 @@ class PengumumanController extends Controller
                 ->with('error', 'Pengumuman yang sudah dipublikasikan tidak bisa diubah.');
         }
 
-        $tahap = $pengumuman->tahapLomba()->with('event')->first();
+        $tahap = $pengumuman->tahapLomba()->with('event')->firstOrFail();
+        $timTahap = $this->timTahap($tahap);
+        $submission = collect($timTahap)->pluck('submission')->filter();
 
         return Inertia::render('Panitia/Pengumuman/Edit', [
             'pengumuman' => [
                 'id' => $pengumuman->id,
                 'tahap_lomba_id' => $tahap->id,
+                'event_id' => $tahap->event_id,
                 'nama_event' => $tahap->event?->nama_event,
                 'nomor_tahap' => $tahap->nomor_tahap,
                 'nama_tahap' => $tahap->nama_tahap,
                 'link_penilaian' => $pengumuman->link_penilaian,
                 'link_sertifikat' => $pengumuman->link_sertifikat,
             ],
+            'timTahap' => $timTahap,
+            'ringkasan' => [
+                'jumlah_submission_masuk' => $submission->count(),
+                'jumlah_belum_dinilai' => $submission->where('sudah_dinilai', false)->count(),
+                'jumlah_sudah_dinilai' => $submission->where('sudah_dinilai', true)->count(),
+            ],
         ]);
     }
 
-    public function update(UpdatePengumumanRequest $request, Pengumuman $pengumuman): RedirectResponse
-    {
-        if ($pengumuman->isDipublikasikan()) {
-            return back()->with('error', 'Pengumuman yang sudah dipublikasikan tidak bisa diubah.');
+    public function updatePenilaian(
+        UpdatePengumpulanPenilaianRequest $request,
+        Pengumuman $pengumuman,
+        Pengumpulan $pengumpulan,
+        PengumumanService $service,
+    ): RedirectResponse {
+        abort_unless((int) $pengumpulan->tahap_lomba_id === (int) $pengumuman->tahap_lomba_id, 404);
+
+        try {
+            $service->simpanPenilaian(
+                $pengumuman,
+                $pengumpulan,
+                $request->user(),
+                $request->validated(),
+            );
+        } catch (DomainException $e) {
+            return back()->with('error', $e->getMessage());
         }
 
-        $pengumuman->update($request->validated()); // hanya link; tahap dan status tidak bisa diubah.
+        return back()->with('success', 'Penilaian proposal berhasil disimpan.');
+    }
+
+    public function update(
+        UpdatePengumumanRequest $request,
+        Pengumuman $pengumuman,
+        PengumumanService $service,
+    ): RedirectResponse {
+        try {
+            $service->perbaruiTautan(
+                $pengumuman,
+                $request->user(),
+                $request->validated(),
+            );
+        } catch (DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return redirect()->route('panitia.pengumuman.index')->with('success', 'Pengumuman berhasil diperbarui.');
     }
@@ -159,6 +200,74 @@ class PengumumanController extends Controller
                 'nama_tahap' => $t->nama_tahap,
                 'kuota_lolos' => $t->kuota_lolos,
             ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Tim yang eligible ditampilkan walaupun belum memiliki submission pada tahap ini.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function timTahap(TahapLomba $tahap): array
+    {
+        $timQuery = Tim::query()
+            ->where('event_id', $tahap->event_id)
+            ->where('status_verifikasi', 'disetujui');
+
+        if ($tahap->nomor_tahap > 1) {
+            $tahapSebelumnya = $tahap->tahapSebelumnya();
+
+            if ($tahapSebelumnya === null) {
+                return [];
+            }
+
+            $timQuery->whereHas('pengumpulan', fn ($query) => $query
+                ->where('tahap_lomba_id', $tahapSebelumnya->id)
+                ->where('status_kelulusan', 'lolos'));
+        }
+
+        return $timQuery
+            ->with(['pengumpulan' => fn ($query) => $query
+                ->where('tahap_lomba_id', $tahap->id)
+                ->select([
+                    'id',
+                    'tim_id',
+                    'tahap_lomba_id',
+                    'file_submission',
+                    'submitted_at',
+                    'skor',
+                    'catatan_penilaian',
+                    'dinilai_at',
+                ])])
+            ->orderBy('nama_tim')
+            ->get(['id', 'event_id', 'nama_tim'])
+            ->map(function (Tim $tim) {
+                /** @var Pengumpulan|null $pengumpulan */
+                $pengumpulan = $tim->pengumpulan->first();
+                $sudahDinilai = $pengumpulan?->skor !== null;
+
+                return [
+                    'tim' => [
+                        'id' => $tim->id,
+                        'nama_tim' => $tim->nama_tim,
+                    ],
+                    'status_pengumpulan' => $pengumpulan === null ? 'belum' : 'terkumpul',
+                    'submission' => $pengumpulan === null ? null : [
+                        'id' => $pengumpulan->id,
+                        'file_url' => route('panitia.tim.pengumpulan.file', [
+                            'tim' => $tim->id,
+                            'pengumpulan' => $pengumpulan->id,
+                        ]),
+                        'submitted_at' => $pengumpulan->submitted_at?->toIso8601String(),
+                        'skor' => $pengumpulan->skor,
+                        'catatan_penilaian' => $pengumpulan->catatan_penilaian,
+                        'dinilai_at' => $pengumpulan->dinilai_at?->toIso8601String(),
+                        'sudah_dinilai' => $sudahDinilai,
+                        'status_penilaian' => $sudahDinilai ? 'sudah' : 'belum',
+                    ],
+                ];
+            })
             ->values()
             ->all();
     }
